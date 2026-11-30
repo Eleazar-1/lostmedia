@@ -20,7 +20,7 @@ LostMedia es una plataforma web full-stack que conecta a las personas que han **
 10. [Base de datos](#-base-de-datos)
 11. [Funcionamiento de la aplicación](#-funcionamiento-de-la-aplicación)
 12. [Principales endpoints de la API](#-principales-endpoints-de-la-api)
-13. [Desarrollo sin Docker](#-desarrollo-sin-docker-opcional)
+13. [Desarrollo sin Docker](#-desarrollo-sin-docker-opcional) · [Trabajar en Windows y en Linux](#-trabajar-en-windows-y-en-linux)
 14. [Pruebas / Tests](#-pruebas--tests)
 15. [Preparación para despliegue futuro](#-preparación-para-despliegue-futuro)
 16. [Estado de verificación](#-estado-de-verificación)
@@ -134,7 +134,9 @@ Para la ejecución con Docker **solo necesitas**:
 
 - [Docker](https://www.docker.com/) 24+ y Docker Compose v2.
 
-Para desarrollo local sin Docker (opcional): Java 21, Maven 3.9+, Node 20+ y PostgreSQL 16.
+Para desarrollo local sin Docker (opcional): **JDK 21** y **Node 20+**. No hace falta instalar Maven: el proyecto incluye el *Maven Wrapper* (`mvnw` / `mvnw.cmd`). PostgreSQL puede seguir ejecutándose con Docker.
+
+> El proyecto funciona igual en **Windows** y en **Linux**. En Windows usa Docker Desktop (con WSL 2). Mira la sección [Trabajar en Windows y en Linux](#-trabajar-en-windows-y-en-linux).
 
 ---
 
@@ -145,12 +147,15 @@ Para desarrollo local sin Docker (opcional): Java 21, Maven 3.9+, Node 20+ y Pos
 2. **Crea tu archivo `.env`** a partir de la plantilla:
 
    ```bash
-   cp .env.example .env        # Linux / macOS
-   copy .env.example .env      # Windows (cmd)
+   cp .env.example .env               # Linux / macOS
+   copy .env.example .env             # Windows (cmd)
+   Copy-Item .env.example .env        # Windows (PowerShell)
    ```
 
    Edita `.env` y, como mínimo, cambia `DB_PASSWORD` y `JWT_SECRET`.
    > También puedes arrancar sin `.env`: el `docker-compose.yml` incluye valores por defecto para desarrollo.
+
+   > ⚠️ **`DB_PASSWORD` solo se aplica la primera vez**, cuando Docker crea el volumen de la base de datos. Si después la cambias en `.env`, el backend no podrá conectarse (`password authentication failed`). Para empezar de cero: `docker compose down -v` (borra los datos).
 
 3. **Arranca todo el proyecto** desde la raíz:
 
@@ -251,17 +256,30 @@ Las **categorías** y los **estados** se gestionan como enumerados (`ItemCategor
 - Inicio de sesión con correo y contraseña. El backend responde con **cookies HttpOnly** (`access_token` y `refresh_token`); el frontend renueva el acceso automáticamente cuando caduca.
 - La API **nunca** devuelve contraseñas ni sus hashes.
 
-### Publicaciones
-- Un usuario autenticado publica un objeto con título, descripción, categoría, ubicación aproximada, ciudad, provincia, fecha de hallazgo y de 1 a 6 imágenes (con previsualización y posibilidad de eliminarlas antes de publicar).
+### Publicaciones: objetos encontrados y perdidos
+- Un usuario autenticado publica un objeto **encontrado** (*"He encontrado algo"*) o **perdido** (*"He perdido algo"*) con título, descripción, categoría, ubicación aproximada, ciudad, provincia, fecha y ubicación en el mapa.
+- Los objetos encontrados necesitan de 1 a 6 imágenes; en los perdidos las fotos son **opcionales** (si no hay foto se muestra el icono de la categoría).
 - Las imágenes se guardan en disco (volumen) y se sirven por `/api/files/{archivo}`.
 - CRUD completo: crear, consultar, consultar por id, editar, eliminar y cambiar de estado. Solo el **propietario** puede modificar o eliminar su publicación.
 
+### Coincidencias y avisos
+- Al publicar, el backend cruza la publicación con las del tipo contrario (perdido ↔ encontrado) de **la misma categoría**, **la misma zona** (a menos de 25 km, o la misma ciudad si no hay coordenadas) y **fechas compatibles** (no se puede encontrar algo antes de perderlo, con 3 días de margen).
+- Los dueños de las publicaciones que coinciden reciben un **aviso** (campana de la barra de navegación). Cada publicación muestra además sus **posibles coincidencias**.
+
 ### Exploración y filtros
-- Búsqueda por palabra clave (título y descripción), y filtros por categoría, ciudad, provincia y estado, **combinables** y con **paginación real** en el backend. Los filtros se reflejan en la URL (son compartibles).
+- Búsqueda por palabra clave (título y descripción) con **autocompletado**, pestañas *Todos / Encontrados / Se buscan* y filtros por categoría, ciudad, provincia, estado y fecha (*últimos 7 días*, etc.), **combinables** y con **paginación real** en el backend. Los filtros se reflejan en la URL (son compartibles).
+- Las búsquedas de texto **no distinguen tildes ni mayúsculas** ("Valencia" = "València", "camara" = "Cámara").
+- Al elegir una ciudad en el autocompletado (API **Photon** de OpenStreetMap, limitada a España) o pulsar **"Cerca de mí"**, se busca **por distancia** (2–50 km).
+- Vista de **cuadrícula** o de **mapa** (Leaflet) con un marcador por publicación: verde = encontrado, naranja = perdido.
+
+### Interfaz
+- **Modo oscuro**: sigue la preferencia del sistema y se puede cambiar con el botón de la barra (se recuerda en el navegador).
+- Esqueletos de carga, sección *"¿Cómo funciona?"* en la portada y cabecera reducida (solo el logo) en las páginas de inicio de sesión y registro.
 
 ### Mensajería
 - Botón **"Contactar"** en cada publicación: abre una conversación vinculada al objeto. No se permite contactar con uno mismo ni leer conversaciones ajenas.
-- Los mensajes se guardan en la base de datos; hay indicador de **no leídos** en la barra de navegación y en cada conversación. La arquitectura permite añadir WebSockets en el futuro sin rediseñar.
+- Los mensajes se guardan en la base de datos; hay indicador de **no leídos** en la barra de navegación y en cada conversación.
+- **Actualización automática**: los contadores de mensajes y avisos se consultan cada 20 s (y al volver a la pestaña), y la conversación abierta cada 8 s, sin recargar la página. La arquitectura permite cambiarlo por WebSockets en el futuro sin rediseñar.
 
 ### Perfil
 - Cabecera con avatar, nombre, fecha de registro, biografía y estadísticas.
@@ -285,10 +303,12 @@ Las **categorías** y los **estados** se gestionan como enumerados (`ItemCategor
 ### Publicaciones — `/items`
 | Método | Ruta | Descripción | Auth |
 |---|---|---|---|
-| `GET` | `/items` | Buscar/filtrar (paginado): `keyword, category, city, province, status, page, size, sort` | ❌ |
+| `GET` | `/items` | Buscar/filtrar (paginado): `keyword, type (FOUND\|LOST), category, city, province, status, lat, lon, radiusKm, fromDate, page, size, sort` | ❌ |
+| `GET` | `/items/suggestions?q=` | Sugerencias para el buscador (títulos publicados + objetos que se pierden a menudo) | ❌ |
 | `GET` | `/items/{id}` | Detalle | ❌ |
 | `GET` | `/items/{id}/related` | Objetos relacionados (misma ciudad) | ❌ |
-| `POST` | `/items` | Crear (multipart: `data` + `images`) | ✅ |
+| `GET` | `/items/{id}/matches` | Posibles coincidencias (perdido ↔ encontrado) | ❌ |
+| `POST` | `/items` | Crear (multipart: `data` con `type` + `images`, opcionales si `type=LOST`) | ✅ |
 | `PUT` | `/items/{id}` | Editar | ✅ propietario |
 | `PATCH` | `/items/{id}/status` | Cambiar estado | ✅ propietario |
 | `DELETE` | `/items/{id}` | Eliminar | ✅ propietario |
@@ -316,6 +336,14 @@ Las **categorías** y los **estados** se gestionan como enumerados (`ItemCategor
 | `GET` | `/conversations/{id}` | Detalle + marcar como leídos | ✅ participante |
 | `POST` | `/conversations/{id}/messages` | Enviar mensaje | ✅ participante |
 
+### Avisos — `/notifications`
+| Método | Ruta | Descripción | Auth |
+|---|---|---|---|
+| `GET` | `/notifications` | Últimos 30 avisos | ✅ |
+| `GET` | `/notifications/unread-count` | Número de avisos sin leer | ✅ |
+| `POST` | `/notifications/{id}/read` | Marcar uno como leído | ✅ |
+| `POST` | `/notifications/read-all` | Marcar todos como leídos | ✅ |
+
 ### Catálogo y archivos
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -332,14 +360,24 @@ Las **categorías** y los **estados** se gestionan como enumerados (`ItemCategor
 docker compose up -d db
 ```
 
-**Backend** (necesita Java 21 y Maven):
+> Si el backend de Docker está en marcha, ocupa el puerto 8080: páralo antes con `docker compose stop backend`.
+
+**Backend desde VS Code (recomendado, Windows y Linux):** abre la pestaña *Ejecutar y depurar* (Ctrl+Mayús+D), elige **"LostMedia backend (usa .env)"** y pulsa ▶. Esta configuración ([.vscode/launch.json](.vscode/launch.json)) carga las credenciales del `.env`, así que el `.env` tiene que existir. El botón *Run* que aparece encima de `main` **no** carga el `.env`.
+
+**Backend desde la terminal** (necesita JDK 21; Maven lo descarga el wrapper la primera vez). Las credenciales deben coincidir con las de tu `.env`:
+
 ```bash
+# Linux / macOS (bash)
 cd backend
-# Variables mínimas (ejemplo en bash)
-export DB_URL=jdbc:postgresql://localhost:5432/lostmedia
-export DB_USER=lostmedia DB_PASSWORD=lostmedia
-export JWT_SECRET=una-clave-de-desarrollo-de-al-menos-32-caracteres
-./mvnw spring-boot:run        # o: mvn spring-boot:run
+export DB_USER=lostmedia DB_PASSWORD=tu_password JWT_SECRET=una-clave-de-desarrollo-de-al-menos-32-caracteres
+./mvnw spring-boot:run
+```
+
+```powershell
+# Windows (PowerShell)
+cd backend
+$env:DB_USER="lostmedia"; $env:DB_PASSWORD="tu_password"; $env:JWT_SECRET="una-clave-de-desarrollo-de-al-menos-32-caracteres"
+.\mvnw.cmd spring-boot:run
 ```
 La API quedará en `http://localhost:8080/api`.
 
@@ -349,7 +387,37 @@ cd frontend
 npm install
 npm start      # ng serve con proxy a localhost:8080
 ```
-La app de desarrollo quedará en `http://localhost:4200` (el `proxy.conf.json` redirige `/api` al backend, manteniendo el mismo origen).
+La app de desarrollo quedará en `http://localhost:4200` (el `proxy.conf.json` redirige `/api` al backend, manteniendo el mismo origen). También puedes arrancarlo desde VS Code con la configuración **"LostMedia frontend (ng serve)"**.
+
+---
+
+## 🪟 Trabajar en Windows y en Linux
+
+El repositorio está preparado para clonarse y usarse en los dos sistemas:
+
+| Qué | Cómo está resuelto |
+|---|---|
+| Finales de línea | [.gitattributes](.gitattributes) guarda todo con LF (CRLF solo en `*.cmd`/`*.bat`), así Git en Windows no rompe los scripts que se ejecutan dentro de los contenedores Linux. [.editorconfig](.editorconfig) hace que los editores guarden en UTF-8 y LF. |
+| Maven | Maven Wrapper incluido: `./mvnw` en Linux y `.\mvnw.cmd` en Windows. No hay que instalar Maven. |
+| VS Code | [.vscode/launch.json](.vscode/launch.json) (arranque del backend y del frontend) y [.vscode/extensions.json](.vscode/extensions.json) (extensiones recomendadas) están en el repositorio. Usan `${workspaceFolder}`, que funciona en ambos sistemas. |
+| Rutas | El backend usa la API `Path` de Java y rutas relativas (`./data/uploads`), válidas en Windows y Linux. |
+| Docker | Mismos comandos en los dos sistemas (`docker compose …`). En Windows, con Docker Desktop. |
+
+**Al clonar en un ordenador nuevo (Windows o Linux):**
+
+1. Instala Docker (Docker Desktop en Windows), y para desarrollar sin Docker, **JDK 21** y **Node 20+**.
+2. Crea el `.env` (no está en el repositorio porque contiene contraseñas): `copy .env.example .env` en Windows o `cp .env.example .env` en Linux. Cada ordenador tiene su propio `.env` y su propia base de datos.
+3. `docker compose up --build` y abre http://localhost:8081.
+
+**Si ya habías clonado el repositorio en Windows antes de añadir el `.gitattributes`**, renormaliza los finales de línea una vez:
+```powershell
+git add --renormalize .
+git status   # si aparecen cambios, son solo finales de línea: haz commit
+```
+
+**Comprobaciones en Windows:**
+- `java -version` debe indicar **21**. Si VS Code usa otro JDK, configúralo en *Java: Configure Java Runtime*.
+- Edita el `.env` con VS Code (UTF-8). Evita crearlo con `echo ... > .env` en PowerShell 5, que lo guarda en UTF-16 y Docker no lo entiende.
 
 ---
 
@@ -358,12 +426,15 @@ La app de desarrollo quedará en `http://localhost:4200` (el `proxy.conf.json` r
 ### Backend (JUnit 5 + Mockito)
 ```bash
 cd backend
-./mvnw test        # o: mvn test
+./mvnw test          # Linux / macOS
+.\mvnw.cmd test      # Windows
 ```
 Incluye pruebas de:
 - **Autenticación** (`AuthServiceTest`): registro correcto, hash de contraseña y conflictos por email/usuario duplicados.
 - **JWT** (`JwtServiceTest`): generación y validación de tokens, rechazo de tipo/token inválido.
 - **Permisos** (`FoundItemServicePermissionTest`): solo el propietario puede gestionar su publicación (403 en caso contrario).
+- **Coincidencias** (`MatchServiceTest`): ciudades sin tildes/bilingües, fechas compatibles, distancia y avisos a los dueños.
+- **Sugerencias** (`ItemSuggestionServiceTest`): objetos publicados + frecuentes, sin tildes y sin duplicados.
 
 ### Frontend (Jasmine + Karma)
 ```bash

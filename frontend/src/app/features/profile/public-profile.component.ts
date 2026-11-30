@@ -36,7 +36,7 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
           <app-avatar [url]="u.avatarUrl" [name]="u.displayName" [size]="88"></app-avatar>
           <div class="pub-head__info">
             <h1>{{ u.displayName }}</h1>
-            <p class="muted">&#64;{{ u.username }} · Miembro desde {{ u.createdAt | date: 'MMMM yyyy' }}</p>
+            <p class="muted">&#64;{{ u.username }} · Miembro desde {{ u.createdAt | date: "MMMM 'de' yyyy" }}</p>
             @if (u.bio) { <p class="pub-head__bio">{{ u.bio }}</p> }
             <div class="pub-head__stats">
               <span><strong>{{ u.publishedCount }}</strong> publicaciones</span>

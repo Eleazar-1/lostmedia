@@ -1,12 +1,33 @@
 <div class="container page">
   <div class="form-head">
-    <h1>{{ isEdit ? 'Editar publicación' : 'Publicar un objeto encontrado' }}</h1>
+    <h1>
+      @if (isEdit) { Editar publicación }
+      @else if (isLost()) { Publicar un objeto perdido }
+      @else { Publicar un objeto encontrado }
+    </h1>
     <p class="muted">
-      {{ isEdit
-        ? 'Actualiza los datos de tu publicación.'
-        : 'Cuanta más información aportes, más fácil será que su dueño lo reconozca.' }}
+      @if (isEdit) { Actualiza los datos de tu publicación. }
+      @else if (isLost()) { Describe bien tu objeto: te avisaremos si alguien publica uno parecido. }
+      @else { Cuanta más información aportes, más fácil será que su dueño lo reconozca. }
     </p>
   </div>
+
+  @if (!isEdit) {
+    <div class="type-picker" role="radiogroup" aria-label="Tipo de publicación">
+      <button type="button" class="type-picker__option" role="radio"
+              [class.type-picker__option--active]="!isLost()" [attr.aria-checked]="!isLost()"
+              (click)="selectType('FOUND')">
+        <span class="material-symbols-outlined">volunteer_activism</span>
+        <span><strong>He encontrado algo</strong><small>Ayuda a que vuelva con su dueño</small></span>
+      </button>
+      <button type="button" class="type-picker__option type-picker__option--lost" role="radio"
+              [class.type-picker__option--active]="isLost()" [attr.aria-checked]="isLost()"
+              (click)="selectType('LOST')">
+        <span class="material-symbols-outlined">travel_explore</span>
+        <span><strong>He perdido algo</strong><small>Te avisamos si alguien lo encuentra</small></span>
+      </button>
+    </div>
+  }
 
   @if (loading()) {
     <app-spinner label="Cargando…" [padding]="60"></app-spinner>
@@ -41,14 +62,16 @@
             <label for="description">Descripción</label>
             <textarea id="description" class="textarea" formControlName="description"
                       [class.is-invalid]="invalid('description')"
-                      placeholder="Describe el objeto, cómo y dónde lo encontraste, señas particulares…"></textarea>
+                      [placeholder]="isLost()
+                        ? 'Describe el objeto, cuándo y dónde crees que lo perdiste, señas particulares…'
+                        : 'Describe el objeto, cómo y dónde lo encontraste, señas particulares…'"></textarea>
             @if (invalid('description')) { <div class="field-error">La descripción debe tener entre 10 y 4000 caracteres.</div> }
           </div>
         </div>
 
         <!-- Columna lateral: ubicación -->
         <div class="card form-section">
-          <h3>¿Dónde lo encontraste?</h3>
+          <h3>{{ isLost() ? '¿Dónde lo perdiste?' : '¿Dónde lo encontraste?' }}</h3>
           <p class="field-hint" style="margin-top:-6px;margin-bottom:12px;">
             Indica una zona aproximada, nunca un domicilio exacto.
           </p>
@@ -64,12 +87,15 @@
           <div class="field-row">
             <div class="field">
               <label for="city">Ciudad</label>
-              <app-city-autocomplete
+              <app-autocomplete
+                inputId="city"
+                itemIcon="location_on"
+                [search]="citySearch"
                 [value]="form.controls.city.value"
                 (valueChange)="form.controls.city.setValue($event)"
                 (selected)="onCitySelected($event)"
                 [invalid]="invalid('city')"
-                placeholder="Escribe una ciudad…"></app-city-autocomplete>
+                placeholder="Escribe una ciudad…"></app-autocomplete>
               @if (invalid('city')) { <div class="field-error">Obligatorio.</div> }
             </div>
             <div class="field">
@@ -81,10 +107,10 @@
           </div>
 
           <div class="field">
-            <label for="foundDate">Fecha en la que se encontró</label>
+            <label for="foundDate">{{ isLost() ? 'Fecha en la que lo perdiste (aprox.)' : 'Fecha en la que se encontró' }}</label>
             <input id="foundDate" type="date" class="input" formControlName="foundDate"
                    [max]="today" [class.is-invalid]="invalid('foundDate')">
-            @if (invalid('foundDate')) { <div class="field-error">Indica la fecha del hallazgo.</div> }
+            @if (invalid('foundDate')) { <div class="field-error">Indica la fecha.</div> }
           </div>
         </div>
       </div>
@@ -109,7 +135,7 @@
 
       <!-- Imágenes -->
       <div class="card form-section">
-        <h3>Fotografías</h3>
+        <h3>Fotografías @if (isLost()) { <span class="muted">(opcional)</span> }</h3>
 
         @if (isEdit) {
           <p class="field-hint">Los cambios en las imágenes se guardan al instante.</p>
@@ -133,7 +159,10 @@
             }
           </div>
         } @else {
-          <p class="field-hint">Sube de 1 a {{ maxImages }} imágenes. La primera será la principal.</p>
+          <p class="field-hint">
+            @if (isLost()) { Opcional: si tienes alguna foto del objeto, súbela (hasta {{ maxImages }}). Ayuda mucho a reconocerlo. }
+            @else { Sube de 1 a {{ maxImages }} imágenes. La primera será la principal. }
+          </p>
           <div class="images">
             @for (preview of previews(); track preview.url; let i = $index) {
               <div class="image-item">

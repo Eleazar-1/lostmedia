@@ -1,0 +1,28 @@
+# =====================================================================
+#  Finales de línea: el proyecto se usa en Windows y en Linux.
+#  En el repositorio todo se guarda con LF; Git convierte al hacer checkout
+#  solo donde hace falta. Así no se rompen los scripts que se ejecutan
+#  dentro de los contenedores Docker (Linux) aunque se clone en Windows.
+# =====================================================================
+* text=auto eol=lf
+
+# Scripts de Windows: siempre CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Scripts de shell / Maven Wrapper (Linux, macOS y contenedores): siempre LF
+*.sh   text eol=lf
+mvnw   text eol=lf
+
+# Binarios: sin conversión
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.ico  binary
+*.jar  binary
+*.zip  binary
+*.woff binary
+*.woff2 binary

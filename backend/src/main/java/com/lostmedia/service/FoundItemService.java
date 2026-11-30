@@ -27,26 +27,26 @@ public class FoundItemService {
     private final UserService userService;
     private final StorageService storageService;
     private final ItemMapper itemMapper;
+    private final MatchService matchService;
 
     public FoundItemService(FoundItemRepository itemRepository,
                             UserService userService,
                             StorageService storageService,
-                            ItemMapper itemMapper) {
+                            ItemMapper itemMapper,
+                            MatchService matchService) {
         this.itemRepository = itemRepository;
         this.userService = userService;
         this.storageService = storageService;
         this.itemMapper = itemMapper;
+        this.matchService = matchService;
     }
 
     // ---------------------------------------------------------------- Lectura
 
     @Transactional(readOnly = true)
-    public PageResponse<ItemSummaryResponse> search(String keyword, ItemCategory category,
-                                                    String city, String province,
-                                                    ItemStatus status, Pageable pageable) {
+    public PageResponse<ItemSummaryResponse> search(ItemSearchFilter filter, Pageable pageable) {
         Page<FoundItem> page = itemRepository.findAll(
-                FoundItemSpecifications.withFilters(keyword, category, city, province, status),
-                pageable);
+                FoundItemSpecifications.withFilters(filter), pageable);
         return PageResponse.from(page, itemMapper::toSummary);
     }
 
@@ -70,6 +70,16 @@ public class FoundItemService {
                 .toList();
     }
 
+    /** Publicaciones que pueden ser el mismo objeto (perdido ↔ encontrado). */
+    @Transactional(readOnly = true)
+    public List<ItemSummaryResponse> matches(Long id) {
+        FoundItem item = itemRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Publicación no encontrada"));
+        return matchService.findMatches(item).stream()
+                .map(itemMapper::toSummary)
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public PageResponse<ItemSummaryResponse> listByOwner(Long ownerId, ItemStatus status,
                                                          Pageable pageable) {
@@ -85,24 +95,31 @@ public class FoundItemService {
     @Transactional
     public ItemDetailResponse create(Long userId, CreateItemRequest request,
                                      List<MultipartFile> images) {
-        if (images == null || images.isEmpty()) {
+        ItemType type = request.type() != null ? request.type() : ItemType.FOUND;
+        List<MultipartFile> files = images == null ? List.of()
+                : images.stream().filter(f -> f != null && !f.isEmpty()).toList();
+        // Quien encuentra algo tiene el objeto delante y puede fotografiarlo;
+        // quien lo ha perdido puede no tener ninguna foto.
+        if (type == ItemType.FOUND && files.isEmpty()) {
             throw new BadRequestException("Debes subir al menos una fotografía del objeto");
         }
-        if (images.size() > MAX_IMAGES) {
+        if (files.size() > MAX_IMAGES) {
             throw new BadRequestException("Puedes subir un máximo de " + MAX_IMAGES + " imágenes");
         }
 
         User owner = userService.getEntity(userId);
         FoundItem item = new FoundItem();
         item.setOwner(owner);
+        item.setType(type);
         applyRequest(item, request.title(), request.description(), request.category(),
                 request.locationText(), request.city(), request.province(), request.foundDate(),
                 request.latitude(), request.longitude());
         item.setStatus(ItemStatus.AVAILABLE);
 
-        attachImages(item, images, 0);
+        attachImages(item, files, 0);
 
         FoundItem saved = itemRepository.save(item);
+        matchService.notifyMatches(saved);
         return getDetail(saved.getId());
     }
 
@@ -152,7 +169,7 @@ public class FoundItemService {
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Imagen no encontrada"));
 
-        if (item.getImages().size() == 1) {
+        if (item.getType() == ItemType.FOUND && item.getImages().size() == 1) {
             throw new BadRequestException("La publicación debe conservar al menos una imagen");
         }
 
@@ -199,7 +216,7 @@ public class FoundItemService {
             }
             item.addImage(image);
         }
-        if (item.getImages().isEmpty()) {
+        if (item.getType() == ItemType.FOUND && item.getImages().isEmpty()) {
             throw new BadRequestException("Debes subir al menos una fotografía válida");
         }
     }

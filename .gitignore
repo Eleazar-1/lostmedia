@@ -18,7 +18,10 @@ uploads/
 
 # IDE / SO
 .idea/
-.vscode/
+# De .vscode solo se comparten la configuración de arranque y las extensiones recomendadas
+.vscode/*
+!.vscode/launch.json
+!.vscode/extensions.json
 *.iml
 .DS_Store
 Thumbs.db

@@ -26,6 +26,8 @@ public class ItemMapper {
         return new ItemSummaryResponse(
                 item.getId(),
                 item.getTitle(),
+                item.getType().name(),
+                item.getType().getLabel(),
                 item.getCategory().name(),
                 item.getCategory().getLabel(),
                 item.getStatus().name(),
@@ -35,6 +37,8 @@ public class ItemMapper {
                 item.getLocationText(),
                 item.getFoundDate(),
                 item.getCreatedAt(),
+                item.getLatitude(),
+                item.getLongitude(),
                 urlResolver.url(primaryFilename(item)),
                 item.getOwner().getUsername(),
                 item.getOwner().getDisplayName());
@@ -50,6 +54,8 @@ public class ItemMapper {
                 item.getId(),
                 item.getTitle(),
                 item.getDescription(),
+                item.getType().name(),
+                item.getType().getLabel(),
                 item.getCategory().name(),
                 item.getCategory().getLabel(),
                 item.getStatus().name(),

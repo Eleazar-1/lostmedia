@@ -33,6 +33,11 @@ public class FoundItem {
     @Column(nullable = false, length = 30)
     private ItemStatus status = ItemStatus.AVAILABLE;
 
+    /** Objeto encontrado o perdido. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "item_type", nullable = false, length = 10)
+    private ItemType type = ItemType.FOUND;
+
     @Column(name = "location_text", nullable = false, length = 200)
     private String locationText;
 
@@ -85,6 +90,14 @@ public class FoundItem {
 
     public Long getId() {
         return id;
+    }
+
+    public ItemType getType() {
+        return type;
+    }
+
+    public void setType(ItemType type) {
+        this.type = type;
     }
 
     public User getOwner() {

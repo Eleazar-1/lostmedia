@@ -21,8 +21,9 @@
           @if (it.images.length > 0) {
             <img [src]="it.images[activeImage()].url" [alt]="it.title">
           } @else {
-            <div class="gallery__placeholder">
-              <span class="material-symbols-outlined">imagesmode</span>
+            <div class="gallery__placeholder" [class.gallery__placeholder--lost]="it.type === 'LOST'">
+              <span class="material-symbols-outlined">{{ icon(it.category) }}</span>
+              @if (it.type === 'LOST') { <small>Sin foto del objeto</small> }
             </div>
           }
           @if (it.status !== 'AVAILABLE') {
@@ -46,6 +47,10 @@
       <!-- Información -->
       <div class="detail__info">
         <div class="detail__head">
+          <span class="badge" [class.badge--lost]="it.type === 'LOST'" [class.badge--found]="it.type === 'FOUND'">
+            <span class="material-symbols-outlined">{{ it.type === 'LOST' ? 'help' : 'check_circle' }}</span>
+            {{ it.type === 'LOST' ? 'Se busca · perdido' : 'Encontrado' }}
+          </span>
           <span class="badge">{{ it.categoryLabel }}</span>
           <app-status-badge [status]="it.status" [label]="it.statusLabel"></app-status-badge>
         </div>
@@ -62,7 +67,7 @@
           <div class="meta-row">
             <span class="material-symbols-outlined">event</span>
             <div>
-              <strong>Encontrado el {{ it.foundDate | date: 'd MMMM yyyy' }}</strong>
+              <strong>{{ it.type === 'LOST' ? 'Perdido el' : 'Encontrado el' }} {{ it.foundDate | date: "d 'de' MMMM 'de' yyyy" }}</strong>
               <div class="muted">Publicado el {{ it.createdAt | date: 'd MMM yyyy' }}</div>
             </div>
           </div>
@@ -75,7 +80,7 @@
 
         @if (it.latitude !== null && it.longitude !== null) {
           <div class="detail__map">
-            <h3><span class="material-symbols-outlined">map</span> Dónde se encontró</h3>
+            <h3><span class="material-symbols-outlined">map</span> {{ it.type === 'LOST' ? 'Dónde se perdió' : 'Dónde se encontró' }}</h3>
             <app-location-map [lat]="it.latitude!" [lng]="it.longitude!"
                               [label]="it.locationText"></app-location-map>
             <p class="field-hint">Ubicación aproximada de la zona. Acuerda la entrega en un lugar público.</p>
@@ -105,7 +110,8 @@
           </div>
         } @else {
           <button class="btn btn-primary btn-lg btn-block detail__contact" (click)="openContact()">
-            <span class="material-symbols-outlined">forum</span> Contactar
+            <span class="material-symbols-outlined">forum</span>
+            {{ it.type === 'LOST' ? 'Lo he encontrado, contactar' : 'Es mío, contactar' }}
           </button>
         }
 
@@ -128,6 +134,29 @@
       </div>
     </div>
 
+    <!-- Posibles coincidencias (perdido ↔ encontrado) -->
+    @if (matches().length > 0) {
+      <section class="related matches" id="coincidencias">
+        <h2 class="section-title">
+          <span class="material-symbols-outlined">join_inner</span>
+          @if (isOwner()) {
+            {{ it.type === 'LOST' ? '¿Es alguno de estos tu objeto?' : '¿Lo estará buscando alguna de estas personas?' }}
+          } @else {
+            Posibles coincidencias
+          }
+        </h2>
+        <p class="muted matches__hint">
+          {{ it.type === 'LOST' ? 'Objetos encontrados' : 'Objetos perdidos' }} de la misma categoría,
+          en la misma zona y con fechas compatibles.
+        </p>
+        <div class="related__grid">
+          @for (r of matches(); track r.id) {
+            <app-item-card [item]="r"></app-item-card>
+          }
+        </div>
+      </section>
+    }
+
     <!-- Relacionados -->
     @if (related().length > 0) {
       <section class="related">
@@ -148,10 +177,13 @@
     <div class="overlay" (click)="contactOpen.set(false)">
       <div class="contact-modal fade-in" (click)="$event.stopPropagation()">
         <h3>Contactar sobre «{{ it.title }}»</h3>
-        <p class="muted">Escribe un mensaje a {{ it.owner.displayName }}. Sé claro para ayudar
-          a confirmar que el objeto es tuyo.</p>
+        <p class="muted">Escribe un mensaje a {{ it.owner.displayName }}.
+          {{ it.type === 'LOST'
+            ? 'Cuéntale dónde lo encontraste y algún detalle para confirmar que es el mismo objeto.'
+            : 'Sé claro para ayudar a confirmar que el objeto es tuyo.' }}</p>
         <textarea class="textarea" [ngModel]="contactMessage()" (ngModelChange)="contactMessage.set($event)"
-                  placeholder="Hola, creo que este objeto es mío porque…" maxlength="2000"></textarea>
+                  [placeholder]="it.type === 'LOST' ? 'Hola, creo que he encontrado tu objeto…' : 'Hola, creo que este objeto es mío porque…'"
+                  maxlength="2000"></textarea>
         <div class="contact-modal__actions">
           <button class="btn btn-outline" (click)="contactOpen.set(false)">Cancelar</button>
           <button class="btn btn-primary" [disabled]="!contactMessage().trim() || sending()"

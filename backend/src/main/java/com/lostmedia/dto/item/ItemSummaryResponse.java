@@ -9,6 +9,8 @@ import java.time.LocalDate;
 public record ItemSummaryResponse(
         Long id,
         String title,
+        String type,
+        String typeLabel,
         String category,
         String categoryLabel,
         String status,
@@ -18,6 +20,8 @@ public record ItemSummaryResponse(
         String locationText,
         LocalDate foundDate,
         Instant createdAt,
+        Double latitude,
+        Double longitude,
         String primaryImageUrl,
         String ownerUsername,
         String ownerDisplayName

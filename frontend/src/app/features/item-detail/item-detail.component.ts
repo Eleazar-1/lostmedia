@@ -16,6 +16,7 @@ import { SpinnerComponent } from '../../shared/spinner/spinner.component';
 import { ItemCardComponent } from '../../shared/item-card/item-card.component';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { LocationMapComponent } from '../../shared/location-map/location-map.component';
+import { categoryIcon } from '../../core/utils/category-icon';
 
 @Component({
   selector: 'app-item-detail',
@@ -39,6 +40,8 @@ export class ItemDetailComponent implements OnInit {
   readonly notFound = signal(false);
   readonly item = signal<ItemDetail | null>(null);
   readonly related = signal<ItemSummary[]>([]);
+  readonly matches = signal<ItemSummary[]>([]);
+  readonly icon = categoryIcon;
   readonly activeImage = signal(0);
 
   readonly contactOpen = signal(false);
@@ -81,6 +84,7 @@ export class ItemDetailComponent implements OnInit {
         this.item.set(item);
         this.loading.set(false);
         this.loadRelated(id);
+        this.loadMatches(id);
       },
       error: () => {
         this.notFound.set(true);
@@ -96,6 +100,20 @@ export class ItemDetailComponent implements OnInit {
     });
   }
 
+  private loadMatches(id: number): void {
+    this.matches.set([]);
+    this.itemService.matches(id).subscribe({
+      next: (items) => {
+        this.matches.set(items);
+        // Si se llega desde un aviso (#coincidencias), baja hasta la sección
+        if (items.length > 0 && this.route.snapshot.fragment === 'coincidencias') {
+          setTimeout(() => document.getElementById('coincidencias')?.scrollIntoView({ behavior: 'smooth' }), 100);
+        }
+      },
+      error: () => this.matches.set([])
+    });
+  }
+
   selectImage(index: number): void {
     this.activeImage.set(index);
   }
@@ -103,7 +121,7 @@ export class ItemDetailComponent implements OnInit {
   // ---------------------------------------------------------- Contacto
   openContact(): void {
     if (!this.auth.isAuthenticated()) {
-      this.toast.info('Inicia sesión para contactar con quien encontró el objeto.');
+      this.toast.info('Inicia sesión para contactar con el autor de la publicación.');
       this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
       return;
     }

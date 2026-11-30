@@ -57,13 +57,29 @@
         </header>
 
         <div class="thread__messages">
-          @for (m of conv.messages; track m.id) {
+          @for (m of conv.messages; track m.id; let i = $index) {
+            <!-- Separador cuando cambia el día -->
+            @if (i === 0 || !sameDay(conv.messages[i - 1].createdAt, m.createdAt)) {
+              <div class="day-sep"><span>{{ dayLabel(m.createdAt) }}</span></div>
+            }
             <div class="msg" [class.msg--mine]="m.mine">
               <div class="msg__bubble">
-                {{ m.content }}
-                <span class="msg__time">{{ m.createdAt | date: 'd MMM HH:mm' }}</span>
+                <span class="msg__text">{{ m.content }}</span>
+                <span class="msg__meta" [title]="fullDate(m.createdAt)">
+                  {{ m.createdAt | date: 'HH:mm' }}
+                  @if (m.mine) {
+                    <span class="material-symbols-outlined msg__check" [class.msg__check--read]="m.readAt"
+                          [attr.aria-label]="m.readAt ? 'Visto' : 'Enviado'"
+                          [title]="m.readAt ? 'Visto el ' + fullDate(m.readAt) : 'Enviado'">
+                      {{ m.readAt ? 'done_all' : 'check' }}
+                    </span>
+                  }
+                </span>
               </div>
             </div>
+            @if (m.id === lastSeenMineId(conv.messages)) {
+              <div class="msg__seen">Visto {{ seenLabel(m.readAt!) }}</div>
+            }
           }
         </div>
 

@@ -13,6 +13,8 @@ public record ItemDetailResponse(
         Long id,
         String title,
         String description,
+        String type,
+        String typeLabel,
         String category,
         String categoryLabel,
         String status,

@@ -1,0 +1,10 @@
+{
+  // VS Code las propone al abrir el proyecto (en Windows y en Linux)
+  "recommendations": [
+    "vscjava.vscode-java-pack",
+    "vmware.vscode-spring-boot",
+    "angular.ng-template",
+    "ms-azuretools.vscode-docker",
+    "editorconfig.editorconfig"
+  ]
+}

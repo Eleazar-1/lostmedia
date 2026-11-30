@@ -18,6 +18,8 @@ spring:
         jdbc:
           time_zone: UTC
         format_sql: false
+        # Carga colecciones/relaciones perezosas en lotes (evita N+1 en los listados)
+        default_batch_fetch_size: 50
 
   flyway:
     enabled: true

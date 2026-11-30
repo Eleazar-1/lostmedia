@@ -33,14 +33,22 @@
 .item-card__placeholder {
   width: 100%; height: 100%;
   display: flex; align-items: center; justify-content: center;
-  color: var(--color-text-muted);
+  color: var(--color-found);
+  background: radial-gradient(circle at 30% 25%, var(--color-surface) 0%, var(--color-found-bg) 85%);
 }
-.item-card__placeholder .material-symbols-outlined { font-size: 48px; }
+.item-card__placeholder--lost {
+  color: var(--color-lost);
+  background: radial-gradient(circle at 30% 25%, var(--color-surface) 0%, var(--color-lost-bg) 85%);
+}
+.item-card__placeholder .material-symbols-outlined { font-size: 64px; opacity: 0.85; }
+
+.item-card__type { align-self: flex-start; font-size: 0.7rem; padding: 3px 9px; }
+.item-card__type .material-symbols-outlined { font-size: 14px; }
 
 .item-card__category {
   position: absolute;
   top: 10px; left: 10px;
-  background: rgba(255, 255, 255, 0.95);
+  background: var(--color-chip-overlay);
   color: var(--color-text);
   font-size: 0.72rem;
   font-weight: 600;

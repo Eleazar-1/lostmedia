@@ -4,70 +4,78 @@
       <app-logo></app-logo>
     </a>
 
-    <form class="navbar__search" (ngSubmit)="submitSearch()">
-      <span class="material-symbols-outlined">search</span>
-      <input
-        class="navbar__search-input"
-        type="text"
-        name="search"
-        placeholder="Busca por objeto, descripción o ciudad…"
-        [ngModel]="searchTerm()"
-        (ngModelChange)="searchTerm.set($event)"
-        aria-label="Buscar objetos">
-      <button type="submit" class="btn btn-primary btn-sm">Buscar</button>
-    </form>
+    @if (!minimal()) {
+      <form class="navbar__search" (ngSubmit)="submitSearch()">
+        <span class="material-symbols-outlined">search</span>
+        <app-autocomplete class="navbar__search-ac" [bare]="true"
+          [search]="itemSearch"
+          [value]="searchTerm()"
+          (valueChange)="searchTerm.set($event)"
+          (selected)="submitSearch()"
+          placeholder="Busca por objeto, descripción o ciudad…"></app-autocomplete>
+        <button type="submit" class="btn btn-primary btn-sm">Buscar</button>
+      </form>
 
-    <nav class="navbar__actions" [class.navbar__actions--open]="mobileOpen()">
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
-         class="navbar__link" (click)="closeMenus()">Explorar</a>
+      <nav class="navbar__actions" [class.navbar__actions--open]="mobileOpen()">
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+           class="navbar__link" (click)="closeMenus()">Explorar</a>
 
-      @if (isAuthenticated()) {
-        <a routerLink="/items/new" class="btn btn-primary navbar__publish" (click)="closeMenus()">
-          <span class="material-symbols-outlined">add_a_photo</span>
-          Publicar
-        </a>
+        <button type="button" class="navbar__icon-link navbar__theme" (click)="theme.toggle()"
+                [attr.aria-label]="theme.theme() === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+                [title]="theme.theme() === 'dark' ? 'Modo claro' : 'Modo oscuro'">
+          <span class="material-symbols-outlined">{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</span>
+        </button>
 
-        <a routerLink="/messages" routerLinkActive="active"
-           class="navbar__icon-link" (click)="closeMenus()" aria-label="Mensajes">
-          <span class="material-symbols-outlined">chat_bubble</span>
-          @if (unreadCount() > 0) {
-            <span class="navbar__badge">{{ unreadCount() > 99 ? '99+' : unreadCount() }}</span>
-          }
-        </a>
+        @if (isAuthenticated()) {
+          <a routerLink="/items/new" class="btn btn-primary navbar__publish" (click)="closeMenus()">
+            <span class="material-symbols-outlined">add_a_photo</span>
+            Publicar
+          </a>
 
-        <div class="navbar__user" (click)="$event.stopPropagation()">
-          <button class="navbar__user-btn" (click)="toggleUserMenu($event)">
-            <app-avatar [url]="currentUser()?.avatarUrl ?? null"
-                        [name]="currentUser()?.displayName ?? ''" [size]="34"></app-avatar>
-            <span class="navbar__user-name">{{ currentUser()?.displayName }}</span>
-            <span class="material-symbols-outlined">expand_more</span>
-          </button>
+          <a routerLink="/messages" routerLinkActive="active"
+             class="navbar__icon-link" (click)="closeMenus()" aria-label="Mensajes">
+            <span class="material-symbols-outlined">chat_bubble</span>
+            @if (unreadCount() > 0) {
+              <span class="navbar__badge">{{ unreadCount() > 99 ? '99+' : unreadCount() }}</span>
+            }
+          </a>
 
-          @if (userMenuOpen()) {
-            <div class="navbar__dropdown fade-in">
-              <a routerLink="/profile" (click)="closeMenus()">
-                <span class="material-symbols-outlined">person</span> Mi perfil
-              </a>
-              <a routerLink="/messages" (click)="closeMenus()">
-                <span class="material-symbols-outlined">forum</span> Mensajes
-              </a>
-              <a routerLink="/items/new" (click)="closeMenus()">
-                <span class="material-symbols-outlined">add_circle</span> Publicar objeto
-              </a>
-              <button type="button" (click)="logout()">
-                <span class="material-symbols-outlined">logout</span> Cerrar sesión
-              </button>
-            </div>
-          }
-        </div>
-      } @else {
-        <a routerLink="/login" class="navbar__link" (click)="closeMenus()">Iniciar sesión</a>
-        <a routerLink="/register" class="btn btn-primary" (click)="closeMenus()">Crear cuenta</a>
-      }
-    </nav>
+          <app-notification-bell (navigated)="closeMenus()"></app-notification-bell>
 
-    <button class="navbar__burger" (click)="toggleMobile()" aria-label="Menú">
-      <span class="material-symbols-outlined">{{ mobileOpen() ? 'close' : 'menu' }}</span>
-    </button>
+          <div class="navbar__user" (click)="$event.stopPropagation()">
+            <button class="navbar__user-btn" (click)="toggleUserMenu($event)">
+              <app-avatar [url]="currentUser()?.avatarUrl ?? null"
+                          [name]="currentUser()?.displayName ?? ''" [size]="34"></app-avatar>
+              <span class="navbar__user-name">{{ currentUser()?.displayName }}</span>
+              <span class="material-symbols-outlined">expand_more</span>
+            </button>
+
+            @if (userMenuOpen()) {
+              <div class="navbar__dropdown fade-in">
+                <a routerLink="/profile" (click)="closeMenus()">
+                  <span class="material-symbols-outlined">person</span> Mi perfil
+                </a>
+                <a routerLink="/messages" (click)="closeMenus()">
+                  <span class="material-symbols-outlined">forum</span> Mensajes
+                </a>
+                <a routerLink="/items/new" (click)="closeMenus()">
+                  <span class="material-symbols-outlined">add_circle</span> Publicar objeto
+                </a>
+                <button type="button" (click)="logout()">
+                  <span class="material-symbols-outlined">logout</span> Cerrar sesión
+                </button>
+              </div>
+            }
+          </div>
+        } @else {
+          <a routerLink="/login" class="navbar__link" (click)="closeMenus()">Iniciar sesión</a>
+          <a routerLink="/register" class="btn btn-primary" (click)="closeMenus()">Crear cuenta</a>
+        }
+      </nav>
+
+      <button class="navbar__burger" (click)="toggleMobile()" aria-label="Menú">
+        <span class="material-symbols-outlined">{{ mobileOpen() ? 'close' : 'menu' }}</span>
+      </button>
+    }
   </div>
 </header>

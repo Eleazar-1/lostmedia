@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -6,13 +6,14 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ItemService } from '../../core/services/item.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
-import { ItemDetail, ItemFormData, ItemImage } from '../../core/models/item.model';
+import { ItemDetail, ItemFormData, ItemImage, ItemType } from '../../core/models/item.model';
 import { CatalogOption } from '../../core/models/common.model';
 import { CitySuggestion, LatLng, ReverseResult } from '../../core/models/geo.model';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { SpinnerComponent } from '../../shared/spinner/spinner.component';
 import { LocationPickerComponent } from '../../shared/location-picker/location-picker.component';
-import { CityAutocompleteComponent } from '../../shared/city-autocomplete/city-autocomplete.component';
+import { AutocompleteComponent } from '../../shared/autocomplete/autocomplete.component';
+import { GeocodingService } from '../../core/services/geocoding.service';
 
 interface Preview {
   file: File;
@@ -24,7 +25,7 @@ interface Preview {
   standalone: true,
   imports: [
     ReactiveFormsModule, RouterLink, SpinnerComponent,
-    LocationPickerComponent, CityAutocompleteComponent
+    LocationPickerComponent, AutocompleteComponent
   ],
   templateUrl: './item-form.component.html',
   styleUrl: './item-form.component.scss'
@@ -37,9 +38,14 @@ export class ItemFormComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
+  readonly citySearch = inject(GeocodingService).cityOptions;
+
   readonly categories = toSignal(this.catalogService.getCategories(), { initialValue: [] as CatalogOption[] });
 
   readonly editId = signal<number | null>(null);
+  /** Objeto encontrado o perdido. Se elige al crear y no se puede cambiar después. */
+  readonly type = signal<ItemType>('FOUND');
+  readonly isLost = computed(() => this.type() === 'LOST');
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly maxImages = 6;
@@ -66,6 +72,9 @@ export class ItemFormComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    if (this.route.snapshot.queryParamMap.get('type') === 'LOST') {
+      this.type.set('LOST');
+    }
     const idParam = this.route.snapshot.paramMap.get('id');
     if (idParam) {
       this.editId.set(Number(idParam));
@@ -81,6 +90,7 @@ export class ItemFormComponent implements OnInit {
     this.loading.set(true);
     this.itemService.getById(id).subscribe({
       next: (item: ItemDetail) => {
+        this.type.set(item.type);
         this.form.patchValue({
           title: item.title,
           category: item.category,
@@ -202,14 +212,17 @@ export class ItemFormComponent implements OnInit {
       return;
     }
 
-    if (!this.isEdit && this.previews().length === 0) {
+    // Quien encuentra algo puede fotografiarlo; quien lo ha perdido puede no tener foto.
+    if (!this.isEdit && !this.isLost() && this.previews().length === 0) {
       this.toast.error('Debes subir al menos una fotografía del objeto.');
       return;
     }
 
     if (this.latitude() === null || this.longitude() === null) {
       this.locationTouched.set(true);
-      this.toast.error('Marca en el mapa el lugar donde encontraste el objeto.');
+      this.toast.error(this.isLost()
+        ? 'Marca en el mapa la zona donde perdiste el objeto.'
+        : 'Marca en el mapa el lugar donde encontraste el objeto.');
       return;
     }
 
@@ -233,10 +246,11 @@ export class ItemFormComponent implements OnInit {
         }
       });
     } else {
-      this.itemService.create(data, this.previews().map((p) => p.file)).subscribe({
+      this.itemService.create({ ...data, type: this.type() }, this.previews().map((p) => p.file)).subscribe({
         next: (item) => {
           this.saving.set(false);
           this.toast.success('¡Publicación creada con éxito!');
+          this.announceMatches(item.id);
           this.router.navigate(['/items', item.id]);
         },
         error: (err) => {
@@ -245,6 +259,23 @@ export class ItemFormComponent implements OnInit {
         }
       });
     }
+  }
+
+  /** Tras publicar, avisa si ya hay publicaciones que pueden ser el mismo objeto. */
+  private announceMatches(itemId: number): void {
+    this.itemService.matches(itemId).subscribe({
+      next: (matches) => {
+        if (matches.length === 0) return;
+        const n = matches.length;
+        this.toast.info(this.isLost()
+          ? `¡Atención! Hay ${n} objeto${n > 1 ? 's' : ''} encontrado${n > 1 ? 's' : ''} que podría${n > 1 ? 'n' : ''} ser el tuyo.`
+          : `Hay ${n} persona${n > 1 ? 's' : ''} buscando un objeto parecido. Les hemos avisado.`);
+      }
+    });
+  }
+
+  selectType(type: ItemType): void {
+    if (!this.isEdit) this.type.set(type);
   }
 
   cancel(): void {

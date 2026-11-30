@@ -1,16 +1,22 @@
 import { Component, HostListener, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
 import { MessageService } from '../../core/services/message.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LogoComponent } from '../logo/logo.component';
 import { AvatarComponent } from '../avatar/avatar.component';
+import { AutocompleteComponent } from '../autocomplete/autocomplete.component';
+import { ItemService } from '../../core/services/item.service';
+import { ThemeService } from '../../core/services/theme.service';
+import { NotificationBellComponent } from '../notification-bell/notification-bell.component';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, FormsModule, LogoComponent, AvatarComponent],
+  imports: [RouterLink, RouterLinkActive, FormsModule, LogoComponent, AvatarComponent, AutocompleteComponent, NotificationBellComponent],
   templateUrl: './navbar.component.html',
   styleUrl: './navbar.component.scss'
 })
@@ -24,6 +30,20 @@ export class NavbarComponent {
   readonly isAuthenticated = this.auth.isAuthenticated;
   readonly unreadCount = this.messages.unreadCount;
 
+  readonly itemSearch = inject(ItemService).suggestionOptions;
+  readonly theme = inject(ThemeService);
+
+  /** En login y registro (data.minimalHeader) solo se muestra el logo. */
+  readonly minimal = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.isMinimal(this.router.routerState.snapshot.root))
+    ),
+    // Al cargar la página directamente aún no hay navegación: se decide por la URL para no
+    // mostrar el buscador un instante y quitarlo después.
+    { initialValue: this.isMinimalPath(window.location.pathname) }
+  );
+
   readonly searchTerm = signal('');
   readonly mobileOpen = signal(false);
   readonly userMenuOpen = signal(false);
@@ -34,6 +54,20 @@ export class NavbarComponent {
     this.router.navigate(['/'], {
       queryParams: keyword ? { keyword } : {}
     });
+  }
+
+  private isMinimalPath(path: string): boolean {
+    const first = path.split('/')[1] ?? '';
+    return this.router.config.some((r) => r.path === first && r.data?.['minimalHeader']);
+  }
+
+  private isMinimal(route: ActivatedRouteSnapshot): boolean {
+    let r: ActivatedRouteSnapshot | null = route;
+    while (r) {
+      if (r.data['minimalHeader']) return true;
+      r = r.firstChild;
+    }
+    return false;
   }
 
   toggleMobile(): void {

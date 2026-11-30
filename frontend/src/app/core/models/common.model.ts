@@ -25,3 +25,14 @@ export interface ApiError {
   path: string;
   fieldErrors?: Record<string, string>;
 }
+
+/** Opción mostrada en una lista de autocompletado. */
+export interface AutocompleteOption<T = unknown> {
+  /** Texto principal; es lo que se escribe en el campo al elegir la opción. */
+  label: string;
+  /** Texto secundario opcional (p. ej. provincia y país). */
+  detail?: string | null;
+  /** Icono de Material Symbols para la opción. */
+  icon?: string;
+  data: T;
+}

@@ -40,7 +40,7 @@
 .conv__top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .conv__name { font-size: 0.92rem; }
 .conv__time { font-size: 0.75rem; flex-shrink: 0; }
-.conv__item { font-size: 0.8rem; color: var(--color-primary-dark); font-weight: 600;
+.conv__item { font-size: 0.8rem; color: var(--color-link); font-weight: 600;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .conv__preview { font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .conv__unread {
@@ -85,12 +85,22 @@
   max-width: 72%;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  padding: 10px 14px 20px;
+  padding: 8px 12px 6px 14px;
   border-radius: 14px;
   border-bottom-left-radius: 4px;
-  position: relative;
   font-size: 0.92rem;
   box-shadow: var(--shadow-xs);
+  /* Texto y hora en la misma línea si caben; si no, la hora baja a la derecha */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  column-gap: 10px;
+}
+.msg__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  padding-bottom: 2px;
 }
 .msg--mine .msg__bubble {
   background: var(--color-primary);
@@ -99,11 +109,40 @@
   border-bottom-left-radius: 14px;
   border-bottom-right-radius: 4px;
 }
-.msg__time {
-  position: absolute;
-  bottom: 5px; right: 12px;
+.msg__meta {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   font-size: 0.68rem;
-  opacity: 0.7;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  cursor: default;
+}
+/* En mis mensajes (fondo verde), hora y tic en blanco translúcido; "visto" en cian brillante */
+.msg--mine .msg__meta { color: rgba(255, 255, 255, 0.72); }
+.msg__check { font-size: 15px; }
+.msg--mine .msg__check--read { color: #a5f3fc; font-weight: 700; }
+.msg__seen {
+  align-self: flex-end;
+  margin: -4px 4px 0 0;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.day-sep {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 2px;
+}
+.day-sep span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-text-soft);
+  background: var(--color-surface-muted);
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
 }
 
 .thread__compose {

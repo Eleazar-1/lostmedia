@@ -1,8 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { NavbarComponent } from './shared/navbar/navbar.component';
 import { FooterComponent } from './shared/footer/footer.component';
 import { ToastContainerComponent } from './shared/toast/toast-container.component';
+import { LiveUpdatesService } from './core/services/live-updates.service';
+import { ThemeService } from './core/services/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -21,4 +23,10 @@ import { ToastContainerComponent } from './shared/toast/toast-container.componen
     main { flex: 1; }
   `]
 })
-export class AppComponent {}
+export class AppComponent {
+  constructor() {
+    // Servicios globales que deben arrancar con la aplicación
+    inject(LiveUpdatesService);
+    inject(ThemeService);
+  }
+}

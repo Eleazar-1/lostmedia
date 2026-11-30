@@ -38,7 +38,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
       color: var(--color-text);
       transition: all 0.15s;
     }
-    .pagination__btn:hover:not(:disabled) { border-color: var(--color-primary); color: var(--color-primary-dark); }
+    .pagination__btn:hover:not(:disabled) { border-color: var(--color-primary); color: var(--color-link); }
     .pagination__btn--active {
       background: var(--color-primary); border-color: var(--color-primary); color: #fff;
     }

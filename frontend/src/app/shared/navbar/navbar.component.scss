@@ -2,7 +2,7 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--color-header-bg);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--color-border);
 }
@@ -46,6 +46,7 @@
   color: var(--color-text);
 }
 .navbar__search-input:focus { outline: none; }
+.navbar__search-ac { flex: 1; min-width: 0; padding: 0 6px; }
 
 .navbar__actions {
   display: flex;
@@ -60,8 +61,8 @@
   font-size: 0.92rem;
   padding: 6px 2px;
 }
-.navbar__link:hover { color: var(--color-primary-dark); text-decoration: none; }
-.navbar__link.active { color: var(--color-primary-dark); }
+.navbar__link:hover { color: var(--color-link); text-decoration: none; }
+.navbar__link.active { color: var(--color-link); }
 
 .navbar__publish .material-symbols-outlined { font-size: 20px; }
 
@@ -77,7 +78,8 @@
   transition: background 0.15s;
 }
 .navbar__icon-link:hover { background: var(--color-surface-muted); }
-.navbar__icon-link.active { color: var(--color-primary-dark); background: var(--color-primary-soft); }
+.navbar__theme { border: none; background: transparent; cursor: pointer; }
+.navbar__icon-link.active { color: var(--color-link); background: var(--color-primary-soft); }
 
 .navbar__badge {
   position: absolute;
@@ -169,7 +171,7 @@
 }
 
 @media (max-width: 760px) {
-  .navbar__burger { display: inline-flex; }
+  .navbar__burger { display: inline-flex; margin-left: auto; }
   .navbar__actions {
     position: absolute;
     top: var(--header-height);
@@ -188,6 +190,7 @@
   .navbar__user { width: 100%; }
   .navbar__user-btn { width: 100%; justify-content: flex-start; }
   .navbar__dropdown { position: static; box-shadow: none; border: none; padding: 4px 0 0; }
-  .navbar__icon-link { align-self: flex-start; }
+  .navbar__icon-link,
+  app-notification-bell { align-self: flex-start; }
   .navbar__publish { justify-content: center; }
 }

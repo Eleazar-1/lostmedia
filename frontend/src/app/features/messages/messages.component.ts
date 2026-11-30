@@ -1,11 +1,13 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter, interval } from 'rxjs';
+import { DatePipe, formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { MessageService } from '../../core/services/message.service';
 import { ToastService } from '../../core/services/toast.service';
-import { ConversationDetail, ConversationSummary } from '../../core/models/message.model';
+import { ConversationDetail, ConversationSummary, Message } from '../../core/models/message.model';
 import { apiErrorMessage } from '../../core/utils/api-error';
 
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
@@ -33,8 +35,17 @@ export class MessagesComponent implements OnInit {
 
   draft = '';
 
+  /** Cada cuánto se buscan mensajes nuevos mientras la página está abierta. */
+  private static readonly POLL_MS = 8000;
+  private readonly destroyRef = inject(DestroyRef);
+
   ngOnInit(): void {
     this.loadList();
+    // Mensajes nuevos sin recargar: solo con la pestaña visible.
+    interval(MessagesComponent.POLL_MS).pipe(
+      filter(() => document.visibilityState === 'visible'),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => this.poll());
     this.route.paramMap.subscribe((params) => {
       const id = params.get('id');
       if (id) {
@@ -84,6 +95,71 @@ export class MessagesComponent implements OnInit {
         this.router.navigate(['/messages']);
       }
     });
+  }
+
+  /** Actualiza la lista y la conversación abierta sin mostrar indicadores de carga. */
+  private poll(): void {
+    this.messageService.list().subscribe({
+      next: (list) => {
+        const openId = this.selected()?.id;
+        this.conversations.set(list.map((c) => (c.id === openId ? { ...c, unreadCount: 0 } : c)));
+      }
+    });
+
+    const current = this.selected();
+    if (!current || this.sending()) return;
+    this.messageService.detail(current.id).subscribe({
+      next: (detail) => {
+        // Solo si siguen en la misma conversación y hay cambios (mensajes nuevos o leídos)
+        if (this.selected()?.id !== detail.id
+          || this.signature(detail.messages) === this.signature(current.messages)) return;
+        const hasNew = detail.messages.length !== current.messages.length;
+        const box = document.querySelector('.thread__messages');
+        const atBottom = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+        this.selected.set(detail);
+        if (hasNew && atBottom) setTimeout(() => this.scrollToBottom(), 50);
+      }
+    });
+  }
+
+  /** Resumen de los mensajes (id + leído) para detectar cambios en el refresco. */
+  private signature(messages: Message[]): string {
+    return messages.map((m) => `${m.id}:${m.readAt ? 1 : 0}`).join(',');
+  }
+
+  // ---------------------------------------------------------- Ayudas para la vista
+  /** Id de mi último mensaje si el otro ya lo ha leído (para mostrar "Visto" debajo). */
+  lastSeenMineId(messages: Message[]): number | null {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].mine) return messages[i].readAt ? messages[i].id : null;
+    }
+    return null;
+  }
+
+  sameDay(a: string, b: string): boolean {
+    return new Date(a).toDateString() === new Date(b).toDateString();
+  }
+
+  dayLabel(iso: string): string {
+    const d = new Date(iso);
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+    if (d.toDateString() === today.toDateString()) return 'Hoy';
+    if (d.toDateString() === yesterday.toDateString()) return 'Ayer';
+    return formatDate(d, d.getFullYear() === today.getFullYear() ? "EEEE d 'de' MMMM" : "d 'de' MMMM 'de' yyyy", 'es');
+  }
+
+  fullDate(iso: string): string {
+    return formatDate(iso, "d 'de' MMMM, HH:mm", 'es');
+  }
+
+  seenLabel(iso: string): string {
+    const d = new Date(iso);
+    const time = formatDate(d, 'HH:mm', 'es');
+    return new Date().toDateString() === d.toDateString()
+      ? `a las ${time}`
+      : `el ${formatDate(d, "d 'de' MMMM", 'es')} a las ${time}`;
   }
 
   sendMessage(): void {

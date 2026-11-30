@@ -1,13 +1,14 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, catchError, map, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Page } from '../models/common.model';
+import { AutocompleteOption, Page } from '../models/common.model';
 import {
   ItemDetail,
   ItemFormData,
   ItemSearchParams,
   ItemStatus,
+  ItemSuggestion,
   ItemSummary
 } from '../models/item.model';
 
@@ -19,6 +20,14 @@ export class ItemService {
   search(params: ItemSearchParams): Observable<Page<ItemSummary>> {
     let httpParams = new HttpParams();
     if (params.keyword) httpParams = httpParams.set('keyword', params.keyword);
+    if (params.type) httpParams = httpParams.set('type', params.type);
+    if (params.lat != null && params.lon != null && params.radiusKm) {
+      httpParams = httpParams
+        .set('lat', params.lat.toString())
+        .set('lon', params.lon.toString())
+        .set('radiusKm', params.radiusKm.toString());
+    }
+    if (params.fromDate) httpParams = httpParams.set('fromDate', params.fromDate);
     if (params.category) httpParams = httpParams.set('category', params.category);
     if (params.city) httpParams = httpParams.set('city', params.city);
     if (params.province) httpParams = httpParams.set('province', params.province);
@@ -29,12 +38,35 @@ export class ItemService {
     return this.http.get<Page<ItemSummary>>(this.base, { params: httpParams });
   }
 
+  /** Sugerencias para el buscador de objetos (objetos publicados + objetos que se pierden a menudo). */
+  suggestions(query: string): Observable<ItemSuggestion[]> {
+    const params = new HttpParams().set('q', query);
+    return this.http.get<ItemSuggestion[]>(`${this.base}/suggestions`, { params });
+  }
+
+  /** Las sugerencias en el formato de la lista de autocompletado. */
+  readonly suggestionOptions = (query: string): Observable<AutocompleteOption<ItemSuggestion>[]> =>
+    this.suggestions(query).pipe(
+      map((list) => list.map((s) => ({
+        label: s.text,
+        detail: s.source === 'PUBLISHED' ? 'Publicado' : null,
+        icon: s.source === 'PUBLISHED' ? 'inventory_2' : 'search',
+        data: s
+      }))),
+      catchError(() => of([]))
+    );
+
   getById(id: number): Observable<ItemDetail> {
     return this.http.get<ItemDetail>(`${this.base}/${id}`);
   }
 
   related(id: number): Observable<ItemSummary[]> {
     return this.http.get<ItemSummary[]>(`${this.base}/${id}/related`);
+  }
+
+  /** Publicaciones que pueden ser el mismo objeto (perdido ↔ encontrado). */
+  matches(id: number): Observable<ItemSummary[]> {
+    return this.http.get<ItemSummary[]>(`${this.base}/${id}/matches`);
   }
 
   create(data: ItemFormData, images: File[]): Observable<ItemDetail> {

@@ -30,7 +30,8 @@ public record UpdateItemRequest(
         @Size(max = 100)
         String province,
 
-        @NotNull(message = "La fecha en la que se encontró es obligatoria")
+        /** Fecha en la que se encontró (FOUND) o se perdió (LOST) el objeto. */
+        @NotNull(message = "La fecha es obligatoria")
         @PastOrPresent(message = "La fecha no puede ser futura")
         LocalDate foundDate,
 

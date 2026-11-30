@@ -22,7 +22,7 @@ import { Component, Input, computed, signal } from '@angular/core';
       align-items: center;
       justify-content: center;
       background: var(--color-primary-light);
-      color: var(--color-primary-darker);
+      color: var(--color-found);
       font-weight: 700;
       flex-shrink: 0;
       overflow: hidden;

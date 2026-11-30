@@ -10,7 +10,6 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { MessageService } from '../../core/services/message.service';
 import { ToastService } from '../../core/services/toast.service';
-import { LogoComponent } from '../../shared/logo/logo.component';
 import { apiErrorMessage, apiFieldErrors } from '../../core/utils/api-error';
 
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
@@ -22,7 +21,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, LogoComponent],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './register.component.html',
   styleUrl: './auth.scss'
 })

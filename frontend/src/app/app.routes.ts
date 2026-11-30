@@ -12,13 +12,16 @@ export const routes: Routes = [
     path: 'login',
     loadComponent: () =>
       import('./features/auth/login.component').then((m) => m.LoginComponent),
-    title: 'Iniciar sesión · LostMedia'
+    title: 'Iniciar sesión · LostMedia',
+    // Cabecera reducida: solo el logo, sin buscador ni menú
+    data: { minimalHeader: true }
   },
   {
     path: 'register',
     loadComponent: () =>
       import('./features/auth/register.component').then((m) => m.RegisterComponent),
-    title: 'Crear cuenta · LostMedia'
+    title: 'Crear cuenta · LostMedia',
+    data: { minimalHeader: true }
   },
   {
     path: 'items/new',

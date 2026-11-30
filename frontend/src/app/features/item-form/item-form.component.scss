@@ -1,6 +1,48 @@
 .form-head { margin-bottom: 24px; }
 .form-head h1 { font-size: 1.7rem; }
 
+/* Selector "He encontrado / He perdido" */
+.type-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.type-picker__option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  text-align: left;
+  font-family: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.type-picker__option:hover { border-color: var(--color-border-strong); }
+.type-picker__option > .material-symbols-outlined {
+  font-size: 30px;
+  color: var(--color-found);
+  background: var(--color-found-bg);
+  border-radius: var(--radius-md);
+  padding: 10px;
+}
+.type-picker__option--lost > .material-symbols-outlined {
+  color: var(--color-lost);
+  background: var(--color-lost-bg);
+}
+.type-picker__option strong { display: block; font-size: 1rem; }
+.type-picker__option small { color: var(--color-text-soft); font-size: 0.85rem; }
+.type-picker__option--active { border-color: var(--color-found); background: var(--color-primary-soft); }
+.type-picker__option--lost.type-picker__option--active { border-color: var(--color-lost); background: var(--color-lost-bg); }
+
+@media (max-width: 600px) {
+  .type-picker { grid-template-columns: 1fr; }
+}
+
 .item-form__grid {
   display: grid;
   grid-template-columns: 1.3fr 1fr;
@@ -65,7 +107,7 @@
   font-weight: 600;
   transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
-.image-add:hover { border-color: var(--color-primary); color: var(--color-primary-dark); background: var(--color-primary-soft); }
+.image-add:hover { border-color: var(--color-primary); color: var(--color-link); background: var(--color-primary-soft); }
 .image-add .material-symbols-outlined { font-size: 30px; }
 
 .item-form__actions {

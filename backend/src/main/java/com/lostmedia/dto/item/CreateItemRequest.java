@@ -1,11 +1,15 @@
 package com.lostmedia.dto.item;
 
 import com.lostmedia.domain.ItemCategory;
+import com.lostmedia.domain.ItemType;
 import jakarta.validation.constraints.*;
 
 import java.time.LocalDate;
 
 public record CreateItemRequest(
+
+        /** FOUND (lo he encontrado) o LOST (lo he perdido). Si no se indica, FOUND. */
+        ItemType type,
 
         @NotBlank(message = "El título es obligatorio")
         @Size(min = 3, max = 120, message = "El título debe tener entre 3 y 120 caracteres")
@@ -30,7 +34,8 @@ public record CreateItemRequest(
         @Size(max = 100)
         String province,
 
-        @NotNull(message = "La fecha en la que se encontró es obligatoria")
+        /** Fecha en la que se encontró (FOUND) o se perdió (LOST) el objeto. */
+        @NotNull(message = "La fecha es obligatoria")
         @PastOrPresent(message = "La fecha no puede ser futura")
         LocalDate foundDate,
 

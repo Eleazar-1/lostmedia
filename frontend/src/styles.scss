@@ -32,6 +32,19 @@
   --color-danger-bg: #fee2e2;
   --color-neutral-bg: #e2e8f0;
 
+  /* Tipo de publicación */
+  --color-lost: #c2410c;
+  --color-lost-bg: #ffedd5;
+  --color-found: #0f766e;
+  --color-found-bg: #ccfbf1;
+
+  /* Otros */
+  --color-link: var(--color-primary-dark);
+  --color-header-bg: rgba(255, 255, 255, 0.92);
+  --color-chip-overlay: rgba(255, 255, 255, 0.95);
+  --color-skeleton: #e2e8f0;
+  --color-skeleton-shine: #f1f5f9;
+
   /* Tipografía */
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
@@ -51,7 +64,63 @@
   /* Layout */
   --container: 1200px;
   --header-height: 68px;
+
+  color-scheme: light;
 }
+
+/* ----------------------------------------------------- Modo oscuro
+   Se aplica si el sistema lo prefiere (salvo que el usuario haya elegido claro)
+   o si el usuario lo ha elegido con el botón de la barra (data-theme="dark"). */
+@mixin dark-theme {
+  --color-primary: #0d9488;
+  --color-primary-dark: #0f766e;
+  --color-primary-darker: #115e59;
+  --color-primary-light: #134e4a;
+  --color-primary-soft: #0c2626;
+
+  --color-bg: #0b1120;
+  --color-surface: #111827;
+  --color-surface-muted: #1e293b;
+  --color-border: #1f2a3c;
+  --color-border-strong: #334155;
+
+  --color-text: #e2e8f0;
+  --color-text-soft: #a5b4c8;
+  --color-text-muted: #718096;
+
+  --color-success: #4ade80;
+  --color-success-bg: #0f2e1d;
+  --color-warning: #fbbf24;
+  --color-warning-bg: #3a2a08;
+  --color-info: #60a5fa;
+  --color-info-bg: #172554;
+  --color-danger: #f87171;
+  --color-danger-bg: #3b1212;
+  --color-neutral-bg: #1e293b;
+
+  --color-lost: #fdba74;
+  --color-lost-bg: #431c07;
+  --color-found: #5eead4;
+  --color-found-bg: #0f3a36;
+
+  --color-link: #5eead4;
+  --color-header-bg: rgba(17, 24, 39, 0.9);
+  --color-chip-overlay: rgba(17, 24, 39, 0.88);
+  --color-skeleton: #1e293b;
+  --color-skeleton-shine: #273449;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.55);
+
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { @include dark-theme; }
+}
+:root[data-theme="dark"] { @include dark-theme; }
 
 *,
 *::before,
@@ -82,7 +151,7 @@ h1, h2, h3, h4 {
 }
 
 a {
-  color: var(--color-primary-dark);
+  color: var(--color-link);
   text-decoration: none;
 }
 a:hover { text-decoration: underline; }
@@ -113,7 +182,9 @@ img { max-width: 100%; display: block; }
 }
 
 .page {
-  padding: 32px 0 56px;
+  /* Solo vertical: el horizontal lo pone .container (suelen ir juntas en el mismo elemento) */
+  padding-top: 32px;
+  padding-bottom: 56px;
 }
 
 .section-title {
@@ -246,6 +317,9 @@ img { max-width: 100%; display: block; }
 .badge--in-recovery { background: var(--color-warning-bg); color: var(--color-warning); }
 .badge--recovered { background: var(--color-info-bg); color: var(--color-info); }
 .badge--archived { background: var(--color-neutral-bg); color: var(--color-text-muted); }
+.badge--lost { background: var(--color-lost-bg); color: var(--color-lost); }
+.badge--found { background: var(--color-found-bg); color: var(--color-found); }
+.badge .material-symbols-outlined { font-size: 15px; }
 
 .chip {
   display: inline-flex;
@@ -262,7 +336,7 @@ img { max-width: 100%; display: block; }
   transition: all 0.15s;
   white-space: nowrap;
 }
-.chip:hover { border-color: var(--color-primary); color: var(--color-primary-dark); }
+.chip:hover { border-color: var(--color-primary); color: var(--color-link); }
 .chip--active {
   background: var(--color-primary);
   border-color: var(--color-primary);
@@ -280,10 +354,26 @@ img { max-width: 100%; display: block; }
   to { transform: rotate(360deg); }
 }
 
+/* Esqueletos de carga: bloques grises con un brillo que se desplaza */
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg,
+    var(--color-skeleton) 25%, var(--color-skeleton-shine) 37%, var(--color-skeleton) 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+  border-radius: var(--radius-sm);
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
 /* ----------------------------------------------------- Responsive móvil */
 @media (max-width: 680px) {
   .container { padding: 0 16px; }
-  .page { padding: 22px 0 32px; }
+  .page { padding-top: 22px; padding-bottom: 32px; }
   .section-title { font-size: 1.18rem; }
   .btn-lg { padding: 11px 18px; font-size: 1rem; }
 }
@@ -292,7 +382,7 @@ img { max-width: 100%; display: block; }
   /* Rejillas de tarjetas a 2 columnas en el móvil (estilo marketplace) */
   .grid,
   .related__grid {
-    grid-template-columns: repeat(2, 1fr) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 12px !important;
   }
   .empty { padding: 36px 16px !important; }
@@ -302,7 +392,7 @@ img { max-width: 100%; display: block; }
   /* En pantallas muy estrechas, una sola columna */
   .grid,
   .related__grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 }
 
