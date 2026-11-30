@@ -1,0 +1,194 @@
+@if (user(); as u) {
+  <div class="container page">
+    <!-- Cabecera del perfil -->
+    <div class="profile-head card">
+      <div class="profile-head__avatar">
+        <app-avatar [url]="u.avatarUrl" [name]="u.displayName" [size]="96"></app-avatar>
+        <label class="avatar-edit" aria-label="Cambiar foto">
+          <span class="material-symbols-outlined">photo_camera</span>
+          <input type="file" accept="image/*" hidden (change)="onAvatarSelected($event)">
+        </label>
+      </div>
+      <div class="profile-head__info">
+        <h1>{{ u.displayName }}</h1>
+        <p class="muted">&#64;{{ u.username }} · Miembro desde {{ u.createdAt | date: 'MMMM yyyy' }}</p>
+        @if (u.bio) { <p class="profile-head__bio">{{ u.bio }}</p> }
+      </div>
+      <a routerLink="/items/new" class="btn btn-primary">
+        <span class="material-symbols-outlined">add_a_photo</span> Publicar objeto
+      </a>
+    </div>
+
+    <!-- Pestañas -->
+    <div class="tabs">
+      <button class="tab" [class.tab--active]="activeTab() === 'items'" (click)="setTab('items')">
+        <span class="material-symbols-outlined">inventory_2</span> Mis publicaciones
+      </button>
+      <button class="tab" [class.tab--active]="activeTab() === 'recovered'" (click)="setTab('recovered')">
+        <span class="material-symbols-outlined">task_alt</span> Recuperados
+      </button>
+      <button class="tab" [class.tab--active]="activeTab() === 'messages'" (click)="setTab('messages')">
+        <span class="material-symbols-outlined">forum</span> Mensajes
+      </button>
+      <button class="tab" [class.tab--active]="activeTab() === 'settings'" (click)="setTab('settings')">
+        <span class="material-symbols-outlined">settings</span> Configuración
+      </button>
+    </div>
+
+    <!-- Contenido -->
+    @if (activeTab() === 'items' || activeTab() === 'recovered') {
+      @if (activeTab() === 'items') {
+        <div class="status-chips">
+          @for (chip of statusChips; track chip.value) {
+            <button class="chip" [class.chip--active]="statusFilter() === chip.value"
+                    (click)="filterByStatus(chip.value)">{{ chip.label }}</button>
+          }
+        </div>
+      }
+
+      @if (loadingItems()) {
+        <app-spinner label="Cargando…" [padding]="50"></app-spinner>
+      } @else if (itemsPage() && itemsPage()!.content.length > 0) {
+        <div class="my-items">
+          @for (item of itemsPage()!.content; track item.id) {
+            <div class="my-item card">
+              <a class="my-item__media" [routerLink]="['/items', item.id]">
+                @if (item.primaryImageUrl) {
+                  <img [src]="item.primaryImageUrl" [alt]="item.title">
+                } @else {
+                  <span class="material-symbols-outlined">imagesmode</span>
+                }
+              </a>
+              <div class="my-item__body">
+                <a [routerLink]="['/items', item.id]" class="my-item__title">{{ item.title }}</a>
+                <div class="my-item__meta">
+                  <app-status-badge [status]="item.status" [label]="item.statusLabel"></app-status-badge>
+                  <span class="muted">{{ item.categoryLabel }} · {{ item.city }}</span>
+                </div>
+                <span class="muted my-item__date">Publicado el {{ item.createdAt | date: 'd MMM yyyy' }}</span>
+              </div>
+              <div class="my-item__actions">
+                <select class="select select--xs" [ngModel]="item.status"
+                        (ngModelChange)="changeItemStatus(item.id, $event)"
+                        aria-label="Cambiar estado">
+                  @for (opt of statusOptions; track opt.value) {
+                    <option [value]="opt.value">{{ opt.label }}</option>
+                  }
+                </select>
+                <a [routerLink]="['/items', item.id, 'edit']" class="btn btn-outline btn-sm">
+                  <span class="material-symbols-outlined">edit</span>
+                </a>
+                <button class="btn btn-outline btn-sm btn-del" (click)="deleteItemId.set(item.id)"
+                        aria-label="Eliminar">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+        <app-pagination [page]="itemsPage()!.page" [totalPages]="itemsPage()!.totalPages"
+                        (pageChange)="changePage($event)"></app-pagination>
+      } @else {
+        <app-empty-state
+          [icon]="activeTab() === 'recovered' ? 'task_alt' : 'inventory_2'"
+          [title]="activeTab() === 'recovered' ? 'Aún no has recuperado objetos' : 'Todavía no has publicado nada'"
+          message="Cuando publiques objetos encontrados aparecerán aquí.">
+          <a routerLink="/items/new" class="btn btn-primary">Publicar mi primer objeto</a>
+        </app-empty-state>
+      }
+    }
+
+    @if (activeTab() === 'messages') {
+      <div class="messages-cta card">
+        <span class="material-symbols-outlined">forum</span>
+        <div>
+          <h3>Tus conversaciones</h3>
+          <p class="muted">Consulta los mensajes con las personas interesadas en tus objetos.</p>
+        </div>
+        <a routerLink="/messages" class="btn btn-primary">Abrir mensajes</a>
+      </div>
+    }
+
+    @if (activeTab() === 'settings') {
+      <div class="settings-grid">
+        <form class="card settings-card" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+          <h3>Datos del perfil</h3>
+          <div class="field">
+            <label for="displayName">Nombre visible</label>
+            <input id="displayName" class="input" formControlName="displayName"
+                   [class.is-invalid]="invalid('profileForm', 'displayName')">
+            @if (serverErrors()['displayName']) { <div class="field-error">{{ serverErrors()['displayName'] }}</div> }
+          </div>
+          <div class="field">
+            <label for="username">Nombre de usuario</label>
+            <input id="username" class="input" formControlName="username"
+                   [class.is-invalid]="invalid('profileForm', 'username')">
+            @if (invalid('profileForm', 'username')) { <div class="field-error">Entre 3 y 30 caracteres válidos.</div> }
+            @if (serverErrors()['username']) { <div class="field-error">{{ serverErrors()['username'] }}</div> }
+          </div>
+          <div class="field">
+            <label for="bio">Biografía</label>
+            <textarea id="bio" class="textarea" formControlName="bio"
+                      placeholder="Cuéntanos algo sobre ti (opcional)"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" [disabled]="savingProfile()">
+            @if (savingProfile()) { Guardando… } @else { Guardar cambios }
+          </button>
+        </form>
+
+        <form class="card settings-card" [formGroup]="passwordForm" (ngSubmit)="savePassword()">
+          <h3>Cambiar contraseña</h3>
+          <div class="field">
+            <label for="currentPassword">Contraseña actual</label>
+            <input id="currentPassword" type="password" class="input" formControlName="currentPassword"
+                   autocomplete="current-password"
+                   [class.is-invalid]="invalid('passwordForm', 'currentPassword')">
+          </div>
+          <div class="field">
+            <label for="newPassword">Nueva contraseña</label>
+            <input id="newPassword" type="password" class="input" formControlName="newPassword"
+                   autocomplete="new-password"
+                   [class.is-invalid]="invalid('passwordForm', 'newPassword')">
+            @if (invalid('passwordForm', 'newPassword')) {
+              <div class="field-error">Al menos 8 caracteres, con una letra y un número.</div>
+            }
+          </div>
+          <button type="submit" class="btn btn-primary" [disabled]="savingPassword()">
+            @if (savingPassword()) { Guardando… } @else { Actualizar contraseña }
+          </button>
+
+          <div class="danger-zone">
+            <h4>Eliminar cuenta</h4>
+            <p class="muted">Se eliminarán tus publicaciones, imágenes y conversaciones de forma permanente.</p>
+            <button type="button" class="btn btn-danger btn-sm" (click)="deleteAccountOpen.set(true)">
+              Eliminar mi cuenta
+            </button>
+          </div>
+        </form>
+      </div>
+    }
+  </div>
+
+  <app-confirm-dialog [open]="deleteItemId() !== null" [danger]="true"
+                      title="Eliminar publicación"
+                      message="Esta acción no se puede deshacer."
+                      confirmText="Eliminar"
+                      (confirm)="confirmDeleteItem()" (cancel)="deleteItemId.set(null)">
+  </app-confirm-dialog>
+
+  @if (deleteAccountOpen()) {
+    <div class="overlay" (click)="deleteAccountOpen.set(false)">
+      <div class="account-modal fade-in" (click)="$event.stopPropagation()">
+        <div class="account-modal__icon"><span class="material-symbols-outlined">warning</span></div>
+        <h3>Eliminar tu cuenta</h3>
+        <p class="muted">Introduce tu contraseña para confirmar. Esta acción es irreversible.</p>
+        <input type="password" class="input" [(ngModel)]="deleteAccountPassword"
+               placeholder="Contraseña" autocomplete="current-password">
+        <div class="account-modal__actions">
+          <button class="btn btn-outline" (click)="deleteAccountOpen.set(false)">Cancelar</button>
+          <button class="btn btn-danger" (click)="confirmDeleteAccount()">Eliminar definitivamente</button>
+        </div>
+      </div>
+    </div>
+  }
+}

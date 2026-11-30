@@ -1,0 +1,81 @@
+name: lostmedia
+
+services:
+  # ---------------------------------------------------------------- Base de datos
+  db:
+    image: postgres:16-alpine
+    container_name: lostmedia-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-lostmedia}
+      POSTGRES_USER: ${DB_USER:-lostmedia}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-lostmedia}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-lostmedia} -d ${DB_NAME:-lostmedia}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - lostmedia-net
+
+  # ---------------------------------------------------------------- Backend (Spring Boot)
+  backend:
+    build:
+      context: ./backend
+    container_name: lostmedia-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-lostmedia}
+      DB_USER: ${DB_USER:-lostmedia}
+      DB_PASSWORD: ${DB_PASSWORD:-lostmedia}
+      JWT_SECRET: ${JWT_SECRET:-cambia-este-secreto-por-uno-largo-y-aleatorio-de-al-menos-32-bytes}
+      JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-3600}
+      JWT_REFRESH_TTL: ${JWT_REFRESH_TTL:-604800}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-Lax}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8081,http://localhost}
+      STORAGE_LOCATION: /app/data/uploads
+    volumes:
+      - uploads_data:/app/data/uploads
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/api/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - lostmedia-net
+
+  # ---------------------------------------------------------------- Frontend (Angular + Nginx)
+  frontend:
+    build:
+      context: ./frontend
+    container_name: lostmedia-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "${FRONTEND_PORT:-8081}:80"
+    networks:
+      - lostmedia-net
+
+volumes:
+  db_data:
+    name: lostmedia_db_data
+  uploads_data:
+    name: lostmedia_uploads_data
+
+networks:
+  lostmedia-net:
+    driver: bridge

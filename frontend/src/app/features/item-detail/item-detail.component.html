@@ -1,0 +1,171 @@
+@if (loading()) {
+  <div class="container page"><app-spinner label="Cargando publicación…" [padding]="80"></app-spinner></div>
+} @else if (notFound()) {
+  <div class="container page detail-missing">
+    <span class="material-symbols-outlined">search_off</span>
+    <h1>Esta publicación no existe</h1>
+    <p class="muted">Puede que haya sido eliminada por su autor.</p>
+    <a routerLink="/" class="btn btn-primary">Volver al inicio</a>
+  </div>
+}
+@if (item(); as it) {
+  <div class="container page">
+    <a routerLink="/" class="back-link">
+      <span class="material-symbols-outlined">arrow_back</span> Volver a los objetos
+    </a>
+
+    <div class="detail">
+      <!-- Galería -->
+      <div class="gallery">
+        <div class="gallery__main">
+          @if (it.images.length > 0) {
+            <img [src]="it.images[activeImage()].url" [alt]="it.title">
+          } @else {
+            <div class="gallery__placeholder">
+              <span class="material-symbols-outlined">imagesmode</span>
+            </div>
+          }
+          @if (it.status !== 'AVAILABLE') {
+            <div class="gallery__status">
+              <app-status-badge [status]="it.status" [label]="it.statusLabel"></app-status-badge>
+            </div>
+          }
+        </div>
+        @if (it.images.length > 1) {
+          <div class="gallery__thumbs">
+            @for (img of it.images; track img.id; let i = $index) {
+              <button class="gallery__thumb" [class.gallery__thumb--active]="i === activeImage()"
+                      (click)="selectImage(i)">
+                <img [src]="img.url" [alt]="it.title + ' ' + (i + 1)">
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Información -->
+      <div class="detail__info">
+        <div class="detail__head">
+          <span class="badge">{{ it.categoryLabel }}</span>
+          <app-status-badge [status]="it.status" [label]="it.statusLabel"></app-status-badge>
+        </div>
+        <h1 class="detail__title">{{ it.title }}</h1>
+
+        <div class="detail__meta">
+          <div class="meta-row">
+            <span class="material-symbols-outlined">location_on</span>
+            <div>
+              <strong>{{ it.locationText }}</strong>
+              <div class="muted">{{ it.city }} · {{ it.province }}</div>
+            </div>
+          </div>
+          <div class="meta-row">
+            <span class="material-symbols-outlined">event</span>
+            <div>
+              <strong>Encontrado el {{ it.foundDate | date: 'd MMMM yyyy' }}</strong>
+              <div class="muted">Publicado el {{ it.createdAt | date: 'd MMM yyyy' }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail__description">
+          <h3>Descripción</h3>
+          <p>{{ it.description }}</p>
+        </div>
+
+        @if (it.latitude !== null && it.longitude !== null) {
+          <div class="detail__map">
+            <h3><span class="material-symbols-outlined">map</span> Dónde se encontró</h3>
+            <app-location-map [lat]="it.latitude!" [lng]="it.longitude!"
+                              [label]="it.locationText"></app-location-map>
+            <p class="field-hint">Ubicación aproximada de la zona. Acuerda la entrega en un lugar público.</p>
+          </div>
+        }
+
+        <!-- Acciones del propietario o botón de contacto -->
+        @if (isOwner()) {
+          <div class="owner-panel card">
+            <h3><span class="material-symbols-outlined">manage_accounts</span> Gestiona tu publicación</h3>
+            <div class="owner-panel__row">
+              <label>Estado</label>
+              <select class="select" [ngModel]="it.status" (ngModelChange)="changeStatus($event)">
+                @for (opt of statusOptions; track opt.value) {
+                  <option [value]="opt.value">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="owner-panel__actions">
+              <a [routerLink]="['/items', it.id, 'edit']" class="btn btn-outline">
+                <span class="material-symbols-outlined">edit</span> Editar
+              </a>
+              <button class="btn btn-danger" (click)="deleteOpen.set(true)">
+                <span class="material-symbols-outlined">delete</span> Eliminar
+              </button>
+            </div>
+          </div>
+        } @else {
+          <button class="btn btn-primary btn-lg btn-block detail__contact" (click)="openContact()">
+            <span class="material-symbols-outlined">forum</span> Contactar
+          </button>
+        }
+
+        <!-- Perfil del autor -->
+        <a class="owner-card" [routerLink]="['/users', it.owner.id]">
+          <app-avatar [url]="it.owner.avatarUrl" [name]="it.owner.displayName" [size]="48"></app-avatar>
+          <div class="owner-card__info">
+            <strong>{{ it.owner.displayName }}</strong>
+            <span class="muted">&#64;{{ it.owner.username }} · {{ it.owner.publishedCount }} publicación(es)</span>
+          </div>
+          <span class="material-symbols-outlined">chevron_right</span>
+        </a>
+
+        <!-- Nota de seguridad -->
+        <div class="safety">
+          <span class="material-symbols-outlined">shield</span>
+          <p>Por tu seguridad, realiza la entrega en un lugar público. La ubicación mostrada es
+            aproximada y nunca se comparten domicilios exactos.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Relacionados -->
+    @if (related().length > 0) {
+      <section class="related">
+        <h2 class="section-title">
+          <span class="material-symbols-outlined">near_me</span> Otros objetos en {{ it.city }}
+        </h2>
+        <div class="related__grid">
+          @for (r of related(); track r.id) {
+            <app-item-card [item]="r"></app-item-card>
+          }
+        </div>
+      </section>
+    }
+  </div>
+
+  <!-- Modal de contacto -->
+  @if (contactOpen()) {
+    <div class="overlay" (click)="contactOpen.set(false)">
+      <div class="contact-modal fade-in" (click)="$event.stopPropagation()">
+        <h3>Contactar sobre «{{ it.title }}»</h3>
+        <p class="muted">Escribe un mensaje a {{ it.owner.displayName }}. Sé claro para ayudar
+          a confirmar que el objeto es tuyo.</p>
+        <textarea class="textarea" [ngModel]="contactMessage()" (ngModelChange)="contactMessage.set($event)"
+                  placeholder="Hola, creo que este objeto es mío porque…" maxlength="2000"></textarea>
+        <div class="contact-modal__actions">
+          <button class="btn btn-outline" (click)="contactOpen.set(false)">Cancelar</button>
+          <button class="btn btn-primary" [disabled]="!contactMessage().trim() || sending()"
+                  (click)="sendContact()">
+            @if (sending()) { Enviando… } @else { Enviar mensaje }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <app-confirm-dialog [open]="deleteOpen()" [danger]="true"
+                      title="Eliminar publicación"
+                      message="Esta acción no se puede deshacer. Se eliminarán también sus imágenes y conversaciones."
+                      confirmText="Eliminar" (confirm)="confirmDelete()" (cancel)="deleteOpen.set(false)">
+  </app-confirm-dialog>
+}

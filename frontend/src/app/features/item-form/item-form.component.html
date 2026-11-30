@@ -1,0 +1,168 @@
+<div class="container page">
+  <div class="form-head">
+    <h1>{{ isEdit ? 'Editar publicación' : 'Publicar un objeto encontrado' }}</h1>
+    <p class="muted">
+      {{ isEdit
+        ? 'Actualiza los datos de tu publicación.'
+        : 'Cuanta más información aportes, más fácil será que su dueño lo reconozca.' }}
+    </p>
+  </div>
+
+  @if (loading()) {
+    <app-spinner label="Cargando…" [padding]="60"></app-spinner>
+  } @else {
+    <form class="item-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="item-form__grid">
+        <!-- Columna principal -->
+        <div class="card form-section">
+          <h3>Información del objeto</h3>
+
+          <div class="field">
+            <label for="title">Título</label>
+            <input id="title" class="input" formControlName="title"
+                   [class.is-invalid]="invalid('title')"
+                   placeholder="Ej. Cartera de piel marrón">
+            @if (invalid('title')) { <div class="field-error">El título debe tener entre 3 y 120 caracteres.</div> }
+          </div>
+
+          <div class="field">
+            <label for="category">Categoría</label>
+            <select id="category" class="select" formControlName="category"
+                    [class.is-invalid]="invalid('category')">
+              <option value="" disabled>Selecciona una categoría</option>
+              @for (cat of categories(); track cat.value) {
+                <option [value]="cat.value">{{ cat.label }}</option>
+              }
+            </select>
+            @if (invalid('category')) { <div class="field-error">Selecciona una categoría.</div> }
+          </div>
+
+          <div class="field">
+            <label for="description">Descripción</label>
+            <textarea id="description" class="textarea" formControlName="description"
+                      [class.is-invalid]="invalid('description')"
+                      placeholder="Describe el objeto, cómo y dónde lo encontraste, señas particulares…"></textarea>
+            @if (invalid('description')) { <div class="field-error">La descripción debe tener entre 10 y 4000 caracteres.</div> }
+          </div>
+        </div>
+
+        <!-- Columna lateral: ubicación -->
+        <div class="card form-section">
+          <h3>¿Dónde lo encontraste?</h3>
+          <p class="field-hint" style="margin-top:-6px;margin-bottom:12px;">
+            Indica una zona aproximada, nunca un domicilio exacto.
+          </p>
+
+          <div class="field">
+            <label for="locationText">Ubicación aproximada</label>
+            <input id="locationText" class="input" formControlName="locationText"
+                   [class.is-invalid]="invalid('locationText')"
+                   placeholder="Ej. Cerca del Parque Central">
+            @if (invalid('locationText')) { <div class="field-error">Indica una ubicación aproximada.</div> }
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="city">Ciudad</label>
+              <app-city-autocomplete
+                [value]="form.controls.city.value"
+                (valueChange)="form.controls.city.setValue($event)"
+                (selected)="onCitySelected($event)"
+                [invalid]="invalid('city')"
+                placeholder="Escribe una ciudad…"></app-city-autocomplete>
+              @if (invalid('city')) { <div class="field-error">Obligatorio.</div> }
+            </div>
+            <div class="field">
+              <label for="province">Provincia</label>
+              <input id="province" class="input" formControlName="province"
+                     [class.is-invalid]="invalid('province')" placeholder="Provincia">
+              @if (invalid('province')) { <div class="field-error">Obligatorio.</div> }
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="foundDate">Fecha en la que se encontró</label>
+            <input id="foundDate" type="date" class="input" formControlName="foundDate"
+                   [max]="today" [class.is-invalid]="invalid('foundDate')">
+            @if (invalid('foundDate')) { <div class="field-error">Indica la fecha del hallazgo.</div> }
+          </div>
+        </div>
+      </div>
+
+      <!-- Ubicación exacta en el mapa -->
+      <div class="card form-section">
+        <h3>Ubicación exacta</h3>
+        <p class="field-hint" style="margin-top:-6px;margin-bottom:12px;">
+          Elige la ciudad en el buscador o haz clic/arrastra el marcador en el mapa para
+          señalar la zona o pueblo exacto. Recuerda no indicar domicilios privados.
+        </p>
+        <app-location-picker
+          [lat]="latitude()" [lng]="longitude()" [flyTo]="flyTo()"
+          (locationChange)="onMapLocation($event)"
+          (reverse)="onMapReverse($event)"></app-location-picker>
+        @if (locationMissing) {
+          <div class="field-error">Marca el lugar en el mapa.</div>
+        } @else if (latitude() !== null) {
+          <div class="field-hint">✓ Ubicación marcada correctamente.</div>
+        }
+      </div>
+
+      <!-- Imágenes -->
+      <div class="card form-section">
+        <h3>Fotografías</h3>
+
+        @if (isEdit) {
+          <p class="field-hint">Los cambios en las imágenes se guardan al instante.</p>
+          <div class="images">
+            @for (img of existingImages(); track img.id) {
+              <div class="image-item">
+                <img [src]="img.url" alt="Imagen del objeto">
+                @if (img.primary) { <span class="image-item__badge">Principal</span> }
+                <button type="button" class="image-item__remove" (click)="deleteExistingImage(img.id)"
+                        aria-label="Eliminar imagen">
+                  <span class="material-symbols-outlined">close</span>
+                </button>
+              </div>
+            }
+            @if (existingImages().length < maxImages) {
+              <label class="image-add">
+                <span class="material-symbols-outlined">add_photo_alternate</span>
+                <span>Añadir</span>
+                <input type="file" accept="image/*" multiple hidden (change)="addImagesToExisting($event)">
+              </label>
+            }
+          </div>
+        } @else {
+          <p class="field-hint">Sube de 1 a {{ maxImages }} imágenes. La primera será la principal.</p>
+          <div class="images">
+            @for (preview of previews(); track preview.url; let i = $index) {
+              <div class="image-item">
+                <img [src]="preview.url" alt="Previsualización">
+                @if (i === 0) { <span class="image-item__badge">Principal</span> }
+                <button type="button" class="image-item__remove" (click)="removePreview(i)"
+                        aria-label="Quitar imagen">
+                  <span class="material-symbols-outlined">close</span>
+                </button>
+              </div>
+            }
+            @if (previews().length < maxImages) {
+              <label class="image-add">
+                <span class="material-symbols-outlined">add_photo_alternate</span>
+                <span>Subir foto</span>
+                <input type="file" accept="image/*" multiple hidden (change)="onFilesSelected($event)">
+              </label>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="item-form__actions">
+        <button type="button" class="btn btn-outline" (click)="cancel()">Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-lg" [disabled]="saving()">
+          @if (saving()) { Guardando… }
+          @else { {{ isEdit ? 'Guardar cambios' : 'Publicar objeto' }} }
+        </button>
+      </div>
+    </form>
+  }
+</div>

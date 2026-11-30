@@ -1,0 +1,86 @@
+<div class="container page">
+  <h1 class="messages-title">Mensajes</h1>
+
+  <div class="messages" [class.messages--thread-open]="selected()">
+    <!-- Lista de conversaciones -->
+    <aside class="conv-list card">
+      @if (loadingList()) {
+        <app-spinner label="Cargando…" [padding]="40"></app-spinner>
+      } @else if (conversations().length === 0) {
+        <app-empty-state icon="forum" title="No tienes conversaciones"
+                         message="Cuando contactes sobre un objeto, tus conversaciones aparecerán aquí.">
+          <a routerLink="/" class="btn btn-primary btn-sm">Explorar objetos</a>
+        </app-empty-state>
+      } @else {
+        @for (c of conversations(); track c.id) {
+          <button class="conv" [class.conv--active]="selected()?.id === c.id" (click)="select(c)">
+            <div class="conv__thumb">
+              @if (c.itemImageUrl) {
+                <img [src]="c.itemImageUrl" [alt]="c.itemTitle">
+              } @else {
+                <span class="material-symbols-outlined">imagesmode</span>
+              }
+            </div>
+            <div class="conv__body">
+              <div class="conv__top">
+                <strong class="conv__name">{{ c.otherUserDisplayName }}</strong>
+                <span class="muted conv__time">{{ c.lastMessageAt | date: 'd MMM' }}</span>
+              </div>
+              <span class="conv__item">{{ c.itemTitle }}</span>
+              <span class="conv__preview muted">{{ c.lastMessage || 'Sin mensajes' }}</span>
+            </div>
+            @if (c.unreadCount > 0) {
+              <span class="conv__unread">{{ c.unreadCount }}</span>
+            }
+          </button>
+        }
+      }
+    </aside>
+
+    <!-- Hilo de la conversación -->
+    <section class="thread card">
+      @if (loadingThread()) {
+        <app-spinner label="Cargando conversación…" [padding]="60"></app-spinner>
+      } @else if (selected()) {
+        @if (selected(); as conv) {
+        <header class="thread__head">
+          <button class="thread__back" (click)="backToList()" aria-label="Volver">
+            <span class="material-symbols-outlined">arrow_back</span>
+          </button>
+          <app-avatar [name]="conv.otherUserDisplayName" [size]="40"></app-avatar>
+          <div class="thread__head-info">
+            <strong>{{ conv.otherUserDisplayName }}</strong>
+            <a [routerLink]="['/items', conv.itemId]" class="thread__item-link">
+              <span class="material-symbols-outlined">sell</span> {{ conv.itemTitle }}
+            </a>
+          </div>
+        </header>
+
+        <div class="thread__messages">
+          @for (m of conv.messages; track m.id) {
+            <div class="msg" [class.msg--mine]="m.mine">
+              <div class="msg__bubble">
+                {{ m.content }}
+                <span class="msg__time">{{ m.createdAt | date: 'd MMM HH:mm' }}</span>
+              </div>
+            </div>
+          }
+        </div>
+
+        <form class="thread__compose" (ngSubmit)="sendMessage()">
+          <input class="input" [(ngModel)]="draft" name="draft" placeholder="Escribe un mensaje…"
+                 maxlength="2000" autocomplete="off">
+          <button type="submit" class="btn btn-primary" [disabled]="!draft.trim() || sending()">
+            <span class="material-symbols-outlined">send</span>
+          </button>
+        </form>
+        }
+      } @else {
+        <div class="thread__empty">
+          <span class="material-symbols-outlined">chat</span>
+          <p class="muted">Selecciona una conversación para ver los mensajes.</p>
+        </div>
+      }
+    </section>
+  </div>
+</div>

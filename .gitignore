@@ -1,0 +1,24 @@
+# Entorno
+.env
+
+# Backend (Java / Maven)
+backend/target/
+*.class
+*.log
+
+# Frontend (Node / Angular)
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/out-tsc/
+
+# Datos locales
+data/
+uploads/
+
+# IDE / SO
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

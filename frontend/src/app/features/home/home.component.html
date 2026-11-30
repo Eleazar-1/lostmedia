@@ -1,0 +1,118 @@
+<!-- Hero -->
+<section class="hero">
+  <div class="container hero__inner">
+    <h1 class="hero__title">¿Has perdido algo?<br>Puede que alguien lo haya encontrado.</h1>
+    <p class="hero__subtitle">
+      Explora los objetos encontrados por la comunidad o publica un hallazgo para
+      ayudar a que vuelva con su dueño.
+    </p>
+
+    <form class="hero__search" (ngSubmit)="submitHero()">
+      <div class="hero__field">
+        <span class="material-symbols-outlined">search</span>
+        <input type="text" name="keyword" [(ngModel)]="heroKeyword"
+               placeholder="¿Qué objeto buscas? (cartera, llaves…)" aria-label="Palabra clave">
+      </div>
+      <div class="hero__divider"></div>
+      <div class="hero__field">
+        <app-city-autocomplete [bare]="true" icon="location_on"
+          [value]="heroCity" (valueChange)="heroCity = $event"
+          (selected)="onHeroCitySelected($event)"
+          placeholder="Ciudad"></app-city-autocomplete>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg">Buscar</button>
+    </form>
+  </div>
+</section>
+
+<div class="container page">
+  <!-- Categorías -->
+  <div class="categories">
+    <button class="chip" [class.chip--active]="!filters().category" (click)="selectCategory('')">
+      Todas
+    </button>
+    @for (cat of categories(); track cat.value) {
+      <button class="chip" [class.chip--active]="filters().category === cat.value"
+              (click)="selectCategory(cat.value)">{{ cat.label }}</button>
+    }
+  </div>
+
+  <!-- Barra de resultados -->
+  <div class="toolbar">
+    <h2 class="section-title">
+      <span class="material-symbols-outlined">inventory_2</span>
+      Objetos encontrados recientemente
+    </h2>
+
+    <div class="toolbar__controls">
+      <label class="toolbar__select">
+        <span>Provincia</span>
+        <input class="input input--sm" type="text" [ngModel]="filters().province"
+               (change)="changeProvince($any($event.target).value)" placeholder="Todas">
+      </label>
+
+      <label class="toolbar__select">
+        <span>Estado</span>
+        <select class="select input--sm" [ngModel]="filters().status"
+                (ngModelChange)="changeStatus($event)">
+          <option value="">Disponibles</option>
+          @for (st of statuses(); track st.value) {
+            <option [value]="st.value">{{ st.label }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="toolbar__select">
+        <span>Ordenar</span>
+        <select class="select input--sm" [ngModel]="filters().sort"
+                (ngModelChange)="changeSort($event)">
+          <option value="createdAt,desc">Más recientes</option>
+          <option value="createdAt,asc">Más antiguos</option>
+          <option value="foundDate,desc">Fecha de hallazgo</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  @if (hasActiveFilters()) {
+    <div class="active-filters">
+      <span class="muted">Filtros aplicados</span>
+      <button class="btn btn-ghost btn-sm" (click)="clearFilters()">
+        <span class="material-symbols-outlined">close</span> Limpiar filtros
+      </button>
+    </div>
+  }
+
+  <!-- Resultados -->
+  @if (loading()) {
+    <app-spinner label="Cargando objetos…" [padding]="60"></app-spinner>
+  } @else if (result() && result()!.content.length > 0) {
+    <div class="grid">
+      @for (item of result()!.content; track item.id) {
+        <app-item-card [item]="item"></app-item-card>
+      }
+    </div>
+    <app-pagination [page]="result()!.page" [totalPages]="result()!.totalPages"
+                    (pageChange)="changePage($event)"></app-pagination>
+    <p class="results-count muted">
+      {{ result()!.totalElements }} objeto(s) encontrado(s)
+    </p>
+  } @else if (hasActiveFilters()) {
+    <app-empty-state icon="search_off" title="No hay resultados con estos filtros"
+                     message="Prueba a cambiar la búsqueda o elimina algunos filtros.">
+      <button class="btn btn-primary" (click)="clearFilters()">Limpiar filtros</button>
+    </app-empty-state>
+  } @else {
+    <app-empty-state icon="volunteer_activism"
+                     title="De momento no hay objetos publicados"
+                     message="¡Sé el primero en ayudar a alguien a recuperar lo que ha perdido!">
+      @if (isAuthenticated()) {
+        <a routerLink="/items/new" class="btn btn-primary btn-lg">
+          <span class="material-symbols-outlined">add_a_photo</span> Crear la primera publicación
+        </a>
+      } @else {
+        <a routerLink="/register" class="btn btn-primary btn-lg">Crear una cuenta para publicar</a>
+      }
+    </app-empty-state>
+  }
+</div>
