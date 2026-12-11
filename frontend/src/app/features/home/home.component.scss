@@ -202,6 +202,24 @@
 
 /* Cómo funciona */
 .how { margin-top: 56px; }
+.how__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;              /* oculta el triángulo por defecto */
+  user-select: none;
+}
+.how__summary::-webkit-details-marker { display: none; }
+.how__summary .section-title { margin: 0; }
+.how__chevron {
+  color: var(--color-text-muted);
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+.how__box[open] .how__chevron { transform: rotate(180deg); }
+.how__box .how__steps { margin-top: 18px; }
 .how__steps {
   list-style: none;
   padding: 0;

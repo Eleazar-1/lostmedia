@@ -49,6 +49,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorResponse> handleBadCredentials(BadCredentialsException ex,
                                                              HttpServletRequest request) {
+        org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class)
+                .warn("Inicio de sesión fallido: credenciales incorrectas");
         return build(HttpStatus.UNAUTHORIZED, "Correo electrónico o contraseña incorrectos", request);
     }
 

@@ -15,6 +15,8 @@ import com.lostmedia.service.UserService;
 import io.jsonwebtoken.Claims;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -31,6 +33,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
     private final AuthService authService;
     private final UserService userService;
@@ -53,7 +57,7 @@ public class AuthController {
         this.cookieService = cookieService;
     }
 
-    @Operation(summary = "Registrar una nueva cuenta")
+    @Operation(summary = "Registrar una nueva cuenta e iniciar sesión")
     @PostMapping("/register")
     public ResponseEntity<CurrentUserResponse> register(@Valid @RequestBody RegisterRequest request) {
         User user = authService.register(request);
@@ -63,10 +67,12 @@ public class AuthController {
     @Operation(summary = "Iniciar sesión con correo y contraseña")
     @PostMapping("/login")
     public ResponseEntity<CurrentUserResponse> login(@Valid @RequestBody LoginRequest request) {
+        log.info("Intento de inicio de sesión: {}", request.email());
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.email(), request.password()));
         AppUserPrincipal principal = (AppUserPrincipal) authentication.getPrincipal();
         User user = userService.getEntity(principal.getId());
+        log.info("Inicio de sesión correcto: id={}, email={}", user.getId(), user.getEmail());
         return issueSession(user, HttpStatus.OK);
     }
 

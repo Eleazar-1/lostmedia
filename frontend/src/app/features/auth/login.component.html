@@ -1,7 +1,10 @@
 <div class="auth">
   <aside class="auth__aside">
-    <h2>Lo perdido puede volver a encontrarse.</h2>
-    <p>Accede a tu cuenta para publicar objetos encontrados y ayudar a que vuelvan con su dueño.</p>
+    <app-logo [light]="true" [size]="34"></app-logo>
+    <div class="auth__aside-text">
+      <h2>Lo perdido puede volver a encontrarse.</h2>
+      <p>Accede a tu cuenta para publicar objetos encontrados y ayudar a que vuelvan con su dueño.</p>
+    </div>
     <ul class="auth__points">
       <li><span class="material-symbols-outlined">search</span> Explora objetos encontrados cerca de ti</li>
       <li><span class="material-symbols-outlined">forum</span> Contacta de forma segura y privada</li>
@@ -11,6 +14,7 @@
 
   <div class="auth__panel">
     <div class="auth__card">
+      <div class="auth__card-logo"><app-logo [showText]="false" [size]="48"></app-logo></div>
       <h1>Iniciar sesión</h1>
       <p class="muted">Introduce tus datos para acceder a tu cuenta.</p>
 

@@ -1,7 +1,10 @@
 <div class="auth">
   <aside class="auth__aside">
-    <h2>Únete a la comunidad que devuelve lo perdido.</h2>
-    <p>Crea tu cuenta gratuita y empieza a ayudar a otras personas a recuperar sus objetos.</p>
+    <app-logo [light]="true" [size]="34"></app-logo>
+    <div class="auth__aside-text">
+      <h2>Únete a la comunidad que devuelve lo perdido.</h2>
+      <p>Crea tu cuenta gratuita y empieza a ayudar a otras personas a recuperar sus objetos.</p>
+    </div>
     <ul class="auth__points">
       <li><span class="material-symbols-outlined">add_a_photo</span> Publica objetos que hayas encontrado</li>
       <li><span class="material-symbols-outlined">inventory_2</span> Gestiona tus hallazgos y recuperaciones</li>
@@ -11,6 +14,7 @@
 
   <div class="auth__panel">
     <div class="auth__card">
+      <div class="auth__card-logo"><app-logo [showText]="false" [size]="48"></app-logo></div>
       <h1>Crear cuenta</h1>
       <p class="muted">Solo te llevará un minuto.</p>
 
@@ -32,12 +36,13 @@
           <label for="username">Nombre de usuario</label>
           <input id="username" type="text" class="input" formControlName="username"
                  [class.is-invalid]="invalid('username') || serverErrors()['username']"
-                 placeholder="Ej. marcos_g" autocomplete="username">
+                 placeholder="Ej. elazar_lopez" autocomplete="username">
           @if (invalid('username')) {
-            <div class="field-error">Entre 3 y 30 caracteres: letras, números y . _ -</div>
-          }
-          @if (serverErrors()['username']) {
+            <div class="field-error">Entre 3 y 30 caracteres: solo letras, números y . _ - (sin espacios ni arroba).</div>
+          } @else if (serverErrors()['username']) {
             <div class="field-error">{{ serverErrors()['username'] }}</div>
+          } @else {
+            <div class="field-hint">Es tu alias público en la comunidad, no tu correo electrónico.</div>
           }
         </div>
 
@@ -48,8 +53,7 @@
                  placeholder="tucorreo@ejemplo.com" autocomplete="email">
           @if (invalid('email')) {
             <div class="field-error">Introduce un correo electrónico válido.</div>
-          }
-          @if (serverErrors()['email']) {
+          } @else if (serverErrors()['email']) {
             <div class="field-error">{{ serverErrors()['email'] }}</div>
           }
         </div>

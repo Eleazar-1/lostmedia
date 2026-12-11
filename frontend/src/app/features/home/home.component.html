@@ -236,12 +236,16 @@
     </app-empty-state>
   }
 
-  <!-- Cómo funciona -->
+  <!-- Cómo funciona (plegable) -->
   @if (!hasActiveFilters()) {
     <section class="how" aria-labelledby="how-title">
-      <h2 id="how-title" class="section-title">
-        <span class="material-symbols-outlined">lightbulb</span> ¿Cómo funciona?
-      </h2>
+      <details class="how__box" open>
+        <summary class="how__summary">
+          <h2 id="how-title" class="section-title">
+            <span class="material-symbols-outlined">lightbulb</span> ¿Cómo funciona?
+          </h2>
+          <span class="material-symbols-outlined how__chevron">expand_more</span>
+        </summary>
       <ol class="how__steps">
         <li class="how__step">
           <span class="how__num">1</span>
@@ -262,6 +266,7 @@
           <p>Habla por mensajes privados, confirma que es tuyo y quedad en un lugar público para la entrega.</p>
         </li>
       </ol>
+      </details>
     </section>
   }
 </div>

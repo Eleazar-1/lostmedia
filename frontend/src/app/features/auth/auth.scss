@@ -3,45 +3,108 @@
 .auth {
   min-height: calc(100vh - var(--header-height));
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.05fr 1fr;
+  background: var(--color-bg);
 }
 
+/* ----------------------------------------------- Panel lateral (marca) */
 .auth__aside {
-  background: linear-gradient(160deg, var(--color-primary) 0%, var(--color-primary-darker) 100%);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(155deg, var(--color-primary) 0%, var(--color-primary-darker) 100%);
   color: #fff;
-  padding: 56px 48px;
+  padding: 64px 56px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-}
-.auth__aside h2 { font-size: 2rem; color: #fff; max-width: 420px; }
-.auth__aside p { color: rgba(255, 255, 255, 0.85); max-width: 420px; font-size: 1.02rem; }
-.auth__points { list-style: none; padding: 0; margin: 28px 0 0; display: flex; flex-direction: column; gap: 14px; }
-.auth__points li { display: flex; align-items: center; gap: 12px; font-weight: 500; }
-.auth__points .material-symbols-outlined {
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 50%;
-  padding: 8px;
-  font-size: 22px;
+  gap: 40px;
 }
 
+/* Resplandores decorativos que dan profundidad al degradado */
+.auth__aside::before,
+.auth__aside::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.auth__aside::before {
+  width: 440px; height: 440px;
+  top: -140px; right: -140px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.16), transparent 70%);
+}
+.auth__aside::after {
+  width: 320px; height: 320px;
+  bottom: -110px; left: -90px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.10), transparent 70%);
+}
+
+.auth__aside > * { position: relative; z-index: 1; }
+
+.auth__aside-text { max-width: 440px; }
+.auth__aside h2 { font-size: 2.1rem; color: #fff; line-height: 1.2; margin: 0; }
+.auth__aside p { color: rgba(255, 255, 255, 0.88); font-size: 1.02rem; margin: 14px 0 0; }
+
+.auth__points {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.auth__points li { display: flex; align-items: center; gap: 13px; font-weight: 500; }
+.auth__points .material-symbols-outlined {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  border-radius: 50%;
+  padding: 9px;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+/* ----------------------------------------------- Panel del formulario */
 .auth__panel {
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 48px 24px;
 }
-.auth__card { width: 100%; max-width: 420px; }
-.auth__card h1 { font-size: 1.7rem; }
-.auth__card > p.muted { margin-bottom: 26px; }
 
-.auth__submit { margin-top: 8px; }
-.auth__alt { margin-top: 22px; text-align: center; font-size: 0.92rem; color: var(--color-text-soft); }
+.auth__card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  padding: 40px;
+}
 
+.auth__card-logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.auth__card h1 { font-size: 1.6rem; text-align: center; margin: 0 0 6px; }
+.auth__card > p.muted { text-align: center; margin: 0 0 28px; }
+
+.auth__submit { margin-top: 6px; }
+.auth__alt {
+  margin-top: 24px;
+  text-align: center;
+  font-size: 0.92rem;
+  color: var(--color-text-soft);
+}
+.auth__alt a { font-weight: 600; }
+
+/* Campo de contraseña con botón mostrar/ocultar */
 .password-field { position: relative; }
+.password-field .input { padding-right: 46px; }
 .password-field .toggle {
   position: absolute;
-  right: 10px;
+  right: 8px;
   top: 50%;
   transform: translateY(-50%);
   background: transparent;
@@ -49,9 +112,28 @@
   cursor: pointer;
   color: var(--color-text-muted);
   display: inline-flex;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  transition: background 0.15s, color 0.15s;
+}
+.password-field .toggle:hover {
+  color: var(--color-text-soft);
+  background: var(--color-surface-muted);
 }
 
+/* ----------------------------------------------- Responsive */
 @media (max-width: 880px) {
   .auth { grid-template-columns: 1fr; }
   .auth__aside { display: none; }
+  .auth__panel { min-height: calc(100vh - var(--header-height)); padding: 36px 18px; }
+}
+
+@media (max-width: 480px) {
+  /* En móvil la tarjeta se funde con el fondo para un aspecto más limpio */
+  .auth__card {
+    padding: 28px 20px;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+  }
 }

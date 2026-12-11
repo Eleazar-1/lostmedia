@@ -6,11 +6,13 @@ import {
   ValidationErrors,
   Validators
 } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { MessageService } from '../../core/services/message.service';
 import { ToastService } from '../../core/services/toast.service';
 import { apiErrorMessage, apiFieldErrors } from '../../core/utils/api-error';
+import { LogoComponent } from '../../shared/logo/logo.component';
 
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   const password = group.get('password')?.value;
@@ -21,7 +23,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, LogoComponent],
   templateUrl: './register.component.html',
   styleUrl: './auth.scss'
 })
@@ -76,8 +78,19 @@ export class RegisterComponent {
       },
       error: (err) => {
         this.loading.set(false);
-        this.serverErrors.set(apiFieldErrors(err));
-        this.toast.error(apiErrorMessage(err, 'No se pudo crear la cuenta'));
+        const message = apiErrorMessage(err, 'No se pudo crear la cuenta');
+        const fieldErrors = apiFieldErrors(err);
+        // Un conflicto (409) llega como mensaje general; lo asociamos al campo
+        // correcto para que quede fijo bajo él y no solo en un toast que desaparece.
+        if (err instanceof HttpErrorResponse && err.status === 409) {
+          if (/usuario/i.test(message)) {
+            fieldErrors['username'] = message;
+          } else {
+            fieldErrors['email'] = message;
+          }
+        }
+        this.serverErrors.set(fieldErrors);
+        this.toast.error(message);
       }
     });
   }
