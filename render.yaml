@@ -1,0 +1,106 @@
+# =====================================================================
+#  LostMedia · Blueprint de Render (plan gratuito)
+#
+#  3 recursos: base de datos PostgreSQL, backend (Spring Boot/Docker) y
+#  frontend (Angular como Static Site). Las imágenes se guardan en Cloudinary.
+#
+#  Antes de desplegar:
+#   1. Crea una cuenta en Cloudinary y copia tu "CLOUDINARY_URL"
+#      (formato: cloudinary://API_KEY:API_SECRET@CLOUD_NAME).
+#   2. En Render: New > Blueprint, conecta este repo. Render leerá este archivo.
+#   3. En el servicio lostmedia-backend > Environment, pega CLOUDINARY_URL.
+#
+#  IMPORTANTE (URLs): Render asigna las URLs <nombre>.onrender.com al desplegar.
+#  Si el nombre ya estuviera cogido, Render añade un sufijo. Si tus URLs reales
+#  no coinciden con las de abajo, actualiza:
+#   - la "destination" del rewrite /api/* del frontend (→ URL real del backend)
+#   - la variable CORS_ALLOWED_ORIGINS del backend (→ URL real del frontend)
+# =====================================================================
+
+databases:
+  - name: lostmedia-db
+    databaseName: lostmedia
+    user: lostmedia
+    plan: free
+    region: frankfurt
+
+services:
+  # ------------------------------------------------ Backend (Spring Boot, Docker)
+  - type: web
+    name: lostmedia-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    region: frankfurt
+    plan: free
+    healthCheckPath: /api/actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      # Datos de conexión inyectados por la base de datos gestionada.
+      - key: DB_HOST
+        fromDatabase:
+          name: lostmedia-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: lostmedia-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: lostmedia-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: lostmedia-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: lostmedia-db
+          property: password
+      # Secreto JWT: lo genera Render automáticamente.
+      - key: JWT_SECRET
+        generateValue: true
+      # Cookies seguras (Render sirve por HTTPS).
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAME_SITE
+        value: Lax
+      # Dominio del frontend permitido por CORS (ajusta si tu URL real difiere).
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://lostmedia-frontend.onrender.com
+      # Imágenes en Cloudinary.
+      - key: STORAGE_TYPE
+        value: cloudinary
+      # Pega tu Cloudinary URL en el panel (no se guarda en el repo).
+      - key: CLOUDINARY_URL
+        sync: false
+
+  # ------------------------------------------------ Frontend (Angular, Static Site)
+  - type: web
+    name: lostmedia-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist/lostmedia-frontend/browser
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      # Garantiza que se instalen las devDependencies (Angular CLI) en el build.
+      - key: NPM_CONFIG_PRODUCTION
+        value: "false"
+    routes:
+      # Las llamadas /api/* se redirigen (proxy) al backend: el navegador ve un
+      # único dominio (el del frontend), así que las cookies funcionan sin líos.
+      - type: rewrite
+        source: /api/*
+        destination: https://lostmedia-backend.onrender.com/api/*
+      # SPA: cualquier otra ruta sirve index.html (Angular Router).
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      # El index.html nunca se cachea; los bundles con hash sí (los gestiona Render).
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache

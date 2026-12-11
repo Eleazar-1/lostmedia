@@ -3,7 +3,9 @@ spring:
     name: lostmedia-backend
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/lostmedia}
+    # Si DB_URL no está definida (p. ej. en Render), se construye a partir de
+    # DB_HOST/DB_PORT/DB_NAME, que es lo que inyecta la base de datos gestionada.
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:lostmedia}}
     username: ${DB_USER:lostmedia}
     password: ${DB_PASSWORD:lostmedia}
     driver-class-name: org.postgresql.Driver
@@ -32,7 +34,8 @@ spring:
       max-request-size: ${MAX_REQUEST_SIZE:40MB}
 
 server:
-  port: ${SERVER_PORT:8080}
+  # Render inyecta PORT; en local/Docker se usa SERVER_PORT (o 8080 por defecto).
+  port: ${PORT:${SERVER_PORT:8080}}
   servlet:
     context-path: /api
   forward-headers-strategy: framework
@@ -49,8 +52,12 @@ app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost}
   storage:
+    # "local" (disco, por defecto) o "cloudinary" (nube). En Render usa cloudinary.
+    type: ${STORAGE_TYPE:local}
     location: ${STORAGE_LOCATION:./data/uploads}
     public-base-path: /files
+    # Carpeta dentro de Cloudinary donde se suben las imágenes.
+    cloudinary-folder: ${CLOUDINARY_FOLDER:lostmedia}
 
 springdoc:
   swagger-ui:

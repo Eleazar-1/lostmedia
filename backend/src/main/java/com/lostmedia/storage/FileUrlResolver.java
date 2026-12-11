@@ -26,6 +26,10 @@ public class FileUrlResolver {
         if (filename == null || filename.isBlank()) {
             return null;
         }
+        // Con Cloudinary se guarda la URL absoluta: se devuelve sin tocar.
+        if (filename.startsWith("http://") || filename.startsWith("https://")) {
+            return filename;
+        }
         return prefix + "/" + filename;
     }
 }
